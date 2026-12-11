@@ -2,114 +2,91 @@
 
 [![Rust checks](https://github.com/ktsomani/poc-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/ktsomani/poc-forge/actions/workflows/ci.yml)
 
-**Code-first presales GTM engine in Rust.** Point `poc-forge` at a prospect's public technical docs and a vendor TOML blueprint—get a runnable Python integration PoC, live benchmark receipts, a standalone HTML Evidence Card, and a ready-to-send `AE_BRIEF.md` in under a minute.
+**A CLI for sales engineers building prospect-specific proofs of concept.**
 
-Built for the moment in a B2B technical deal when a buyer asks *"Will this work with our stack?"*—replacing fake clickable HTML tours and two-week Solutions Engineering wait times with verified code.
+When a buyer asks “Will this work with our stack?”, give them a Python project they can run and evidence they can inspect.
 
-**[Browse live verified examples](examples/README.md)** — Resend, Stripe, and Supabase (30 live API trials, $0 synthesis via OpenRouter free router).
+Give poc-forge a prospect’s public domain and a TOML blueprint for the API you want to demonstrate. It finds and indexes technical docs, generates a Python project grounded in those docs, and runs the project against a live endpoint. A passing run produces a runnable project, a benchmark receipt, and a standalone Evidence Card stamped with the receipt’s SHA-256 hash.
 
----
+## See a real run
 
-## What It Generates
+The examples below use each prospect’s public docs to generate a PoC. Each benchmark made ten live requests to the **GitHub repository metadata API** for that prospect’s project. OpenRouter synthesized the projects and reported $0 in usage. The benchmark requests were also unbilled.
 
-Every verified `forge` run publishes a clean, self-contained output directory:
+| Prospect | Successful trials | Evidence Card | Receipt |
+| --- | --- | --- | --- |
+| Resend | 10 of 10 | [Download HTML](examples/resend.com/evidence.html) | [JSON](examples/resend.com/receipt.json) |
+| Stripe | 10 of 10 | [Download HTML](examples/stripe.com/evidence.html) | [JSON](examples/stripe.com/receipt.json) |
+| Supabase | 10 of 10 | [Download HTML](examples/supabase.com/evidence.html) | [JSON](examples/supabase.com/receipt.json) |
 
-| Artifact | Purpose |
-| :--- | :--- |
-| **`AE_BRIEF.md`** | Crisp technical follow-up brief an Account Executive can drop directly into an email or Slack thread. |
-| **`evidence.html`** | Standalone, zero-dependency HTML Evidence Card with latency percentiles, inline SVG chart, grounded doc citations, and SHA-256 stamp. |
-| **`receipt.json`** | Per-track nearest-rank percentiles, success rate, reported costs, output/source digests, and raw response digests. |
-| **Python PoC project** | Runnable, isolated `uv` project (`integration.py`, `bench.py`, `pyproject.toml`) grounded in the prospect's real docs—never mocked. |
+Download a card and open it in a browser. It works offline and includes the latency chart, linked source citations, and receipt hash. Each example recovered on its second synthesis attempt after a deliberately injected Python syntax error. [Example run details](examples/README.md)
 
-## How It Works
+## Start with a dry run
 
-1. **Probe & Local Index (Zero Scraping API Cost):** Crawls verified technical paths (`llms.txt`, OpenAPI specs, technical sitemaps, GitHub orgs) and builds a persistent local Tantivy BM25 index (`.poc-index/`). **Hard-aborts with exit code `2`** on marketing-only sites so reps never send fabricated AI slop.
-2. **Grounded Synthesis:** Queries the local index for real auth headers, schemas, and endpoints, generates the Python PoC, and auto-repairs syntax or audit failures.
-3. **Anti-Mock & Live Verification:** Runs static anti-mock audits, executes live trials in a temporary `uv` environment with allowlisted env vars, checks independent subprocess wall-clock physics, and scans for leaked secrets before publishing.
-4. **Publish & Re-Verify:** Emits `evidence.html`, `AE_BRIEF.md`, and `receipt.json`. Anyone can rerun `poc-forge verify` later to check blueprint/file digests and live benchmark health.
-
----
-
-## Install
-
-Requires **Rust (edition 2024)**. For live verification, install **`uv`** and **Python 3.11+**.
-CI verifies the default build and test suite across Windows MSVC, Linux, and macOS (`reqwest` uses `native-tls`; Linux builds require the distro's OpenSSL dev package and `pkg-config`).
+From a checkout of this repository, install the CLI with Rust stable. A dry run crawls and searches public docs locally and shows excerpts from the indexed chunks selected for synthesis. It skips both synthesis and live benchmark calls.
 
 ```shell
 cargo install --locked --path crates/poc-cli
-poc-forge doctor --vendor blueprints/llm_gateway.toml
+poc-forge forge --prospect resend.com --vendor blueprints/github_public.toml --dry-run
 ```
 
----
-
-## Quickstart
-
-### 1. Probe, Search & Dry-Run ($0, No Synthesis Key Needed)
-Supply any public DNS domain (add `--github <org>` for a known GitHub organization; optional `GITHUB_TOKEN` raises GitHub API rate limits):
-
-```shell
-poc-forge probe resend.com --cache-dir .cache/resend --out surface.json
-poc-forge search --index .cache/resend --query "authentication API key" --top-k 5 --json
-poc-forge forge --prospect resend.com --vendor blueprints/llm_gateway.toml --cache-dir .cache/resend --dry-run
-```
-
-The cache stores `surface.json`, `.poc-index/chunks.jsonl`, and Tantivy segments. Pass `--fresh` to refresh public sources. Dry runs estimate benchmark charges when the blueprint defines per-request costs for every track.
-
-*Optional neural reranking:* Enable the `poc-index/neural` Cargo feature to download `fastembed` model assets and apply Reciprocal Rank Fusion (RRF) over the top 25 BM25 candidates.
-
-### 2. Forge a Live Verified PoC ($0 with OpenRouter Free Router)
-On Windows, `--openrouter` uses the OpenRouter free-model router. The first live run prompts for a masked key, validates it against OpenRouter, and stores it under `poc-forge.openrouter` in Windows Credential Manager for reuse:
+**PowerShell with a local executable.** Run this from the folder containing `poc-forge.exe`. From another folder, replace `.\poc-forge.exe` with `& 'C:\path\to\poc-forge.exe'`.
 
 ```powershell
-$env:PUBLIC_REPO_URL = "[https://api.github.com/repos/resend/resend-python](https://api.github.com/repos/resend/resend-python)"
-poc-forge forge --openrouter --prospect resend.com --vendor blueprints/github_public.toml --trials 10 --out forge-out
+.\poc-forge.exe probe resend.com --out resend-surface.json
 ```
 
-* Check key readiness: `poc-forge doctor --openrouter`
-* Rotate stored Windows key: add `--replace-openrouter-key` to a live `forge --openrouter` run.
-* Non-Windows / CI automation: set `OPENROUTER_API_KEY` (overrides stored keys on ordinary runs).
+The default build is checked on Windows MSVC, Ubuntu, and macOS. Linux builds use the system OpenSSL development libraries and `pkg-config` through native TLS. Live runs also need `uv` and Python 3.11 or newer.
 
-### 3. Forge & Re-Verify with Any Vendor Blueprint
-Configure the required env vars declared by your blueprint (for `blueprints/llm_gateway.toml`, set `OPENAI_BASE_URL` and `OPENAI_API_KEY` and confirm model + billing tariff in the TOML):
+## Run a live demo
 
-```shell
-poc-forge forge --prospect resend.com --vendor blueprints/llm_gateway.toml --trials 20 --out forge-out
-poc-forge verify --dir forge-out --vendor blueprints/llm_gateway.toml --trials 10
+From the repository root in PowerShell, try the public GitHub benchmark. OpenRouter handles synthesis and the generated Python measures a live, read-only GitHub API call.
+
+```powershell
+$env:PUBLIC_REPO_URL = "https://api.github.com/repos/resend/resend-python"
+poc-forge forge --openrouter --prospect resend.com --vendor blueprints/github_public.toml --trials 10 --out resend-demo
 ```
 
-Open `forge-out/evidence.html` in a browser or read `forge-out/AE_BRIEF.md`. Compare `receipt.json`'s SHA-256 digest against the Evidence Card stamp to check receipt integrity. Running `verify` checks blueprint and project file digests first when a receipt is present, then reruns static and live checks.
+On Windows, the first live `--openrouter` run prompts for a masked key and validates it before saving it as `poc-forge.openrouter` in Windows Credential Manager. Later runs reuse it. Use `poc-forge doctor --openrouter` to check key availability or add `--replace-openrouter-key` to replace it. On other platforms and in automation, supply `OPENROUTER_API_KEY`. The environment variable takes precedence over the saved key in ordinary runs.
 
----
+Choose a new output directory. After verification passes, it contains these artifacts.
 
-## Configuration Reference
+| Artifact | What to review |
+| --- | --- |
+| `integration.py`, `bench.py`, `pyproject.toml` | The runnable integration and benchmark |
+| `evidence.html` | The latency chart, cited sources, and receipt hash |
+| `receipt.json` | Trial data, summary metrics, and file and source hashes |
+| `AE_BRIEF.md` | A technical summary for the account team |
 
-| Environment Variable | Purpose |
-| :--- | :--- |
-| `GITHUB_TOKEN` | Optional. Raises GitHub REST API rate limits during `probe`. |
-| `OPENROUTER_API_KEY` | OpenRouter key for `--openrouter` on Linux/macOS/CI (takes precedence over Windows Credential Manager). |
-| `POC_SYNTH_PROVIDER` | Synthesis provider (`openai` default, or `anthropic`). |
-| `POC_SYNTH_API_KEY` | Dedicated synthesis credential (falls back to the selected provider's key if unset). |
-| `POC_SYNTH_BASE_URL` | Custom OpenAI-compatible synthesis base URL. |
-| `POC_SYNTH_MODEL` | Override default synthesis model identifier. |
-| `POC_SYNTH_JSON_MODE` | Set to `1` to request provider-side JSON object mode on compatible models. |
-| `POC_SYNTH_TIMEOUT_SECS` | Synthesis HTTP timeout in seconds (default `90`, max `300`). |
+## Use your own API or SDK
 
----
+Start with the [vendor blueprint template](blueprints/vendor_template.toml). Declare the read-only operation, allowed SDK imports, exact credential variables, and pricing rule. Add a baseline if you want a side-by-side comparison. The [OpenAI-compatible gateway blueprint](blueprints/llm_gateway.toml) shows how to benchmark structured extraction from public technical docs.
 
-## Verification Model & Security Boundaries
+Synthesis and benchmarking can use separate providers and credentials. `--openrouter` selects OpenRouter’s free-model router by default. For other synthesis providers, set `POC_SYNTH_PROVIDER` to `openai` or `anthropic` and configure `POC_SYNTH_API_KEY`, `POC_SYNTH_BASE_URL`, or `POC_SYNTH_MODEL` as needed. The provider’s standard key is the fallback. Set `POC_SYNTH_JSON_MODE=1` for an OpenAI-compatible model that supports JSON mode. The synthesis timeout is 90 seconds by default and 240 seconds with `--openrouter`. Use `POC_SYNTH_TIMEOUT_SECS` to set a timeout up to 300 seconds.
 
-* **Execution boundary:** Generated Python executes with the current user's OS permissions inside a temporary project directory using an allowlisted environment and a separate `uv` environment. Always use scoped benchmark credentials and trusted blueprints.
-* **What the verifier proves independently:** The static audit rejects known mocking and fabrication patterns. During live execution, the Rust verifier measures total subprocess wall time independently and rejects impossible aggregate timing, constant latency across five or more trials, malformed digests, and leaked secrets.
-* **Trust scope:** Individual per-trial timings, response digests, and reported costs are emitted by the generated Python benchmark. The Evidence Card SHA-256 stamp is an unkeyed content digest over `receipt.json`.
+## What verification checks
 
----
+- **Grounding.** The crawler follows public technical paths and respects robots.txt. A run stops when it cannot establish enough technical surface. Tantivy ranks the indexed chunks, and the receipt records the URLs and hashes used for synthesis.
+- **Static audit.** The verifier checks Python source for known mock imports, dummy hosts, synthetic timing patterns, and literal response digests. Synthesis gets up to three attempts to produce a project that passes.
+- **Live checks.** The runner uses a separate uv environment and passes only allowlisted variables. It checks trial counts, success rate, timing variance, aggregate timing against independently measured wall time, response-digest format, and secret leaks. Python reports the per-request timings, digests, and costs.
+- **Receipt integrity.** Compare the card’s SHA-256 stamp with the hash of `receipt.json`. The receipt also records the project files’ hashes. Rerunning verification checks those hashes before the benchmark when a receipt exists.
 
-## Exit Codes
+Generated Python runs with your OS permissions. Review the blueprint and generated code before reusing the project with broader credentials.
 
-| Code | Outcome |
-| :--- | :--- |
-| `0` | Command succeeded |
-| `1` | I/O or unclassified failure |
-| `2` | Insufficient public technical surface (hard abort) |
-| `3` | Generation or verification failed |
-| `4` | Invalid configuration or CLI readiness |
+<details>
+<summary>CLI reference and cache</summary>
+
+| Command | Use |
+| --- | --- |
+| `poc-forge doctor --openrouter` | Check Python, uv, the cache, and OpenRouter key availability |
+| `poc-forge probe resend.com --cache-dir .cache/resend --out surface.json` | Discover technical sources and write the surface summary |
+| `poc-forge search --index .cache/resend --query "authentication API key" --json` | Search the cached documentation |
+| `poc-forge forge --prospect resend.com --vendor blueprints/github_public.toml --dry-run` | Inspect grounding and estimated benchmark cost |
+| `poc-forge verify --dir resend-demo --vendor blueprints/github_public.toml --trials 10` | Rerun the checks with the benchmark environment configured |
+
+Supply `--github` for a known GitHub organization, `GITHUB_TOKEN` for higher discovery rate limits, or `--fresh` to refresh discovery. The cache contains `surface.json`, the Tantivy index, and `.poc-index/chunks.jsonl`. The optional `poc-index/neural` feature adds local embedding reranking to the top 25 BM25 hits.
+
+Exit codes are `0` for success, `1` for I/O or unclassified errors, `2` for insufficient technical surface, `3` for synthesis or verification failure, and `4` for configuration errors.
+
+</details>
+
+[MIT license](LICENSE)
