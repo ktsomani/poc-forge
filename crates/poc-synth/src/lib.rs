@@ -39,6 +39,7 @@ pub fn ground(root: &Path, blueprint: &VendorBlueprint) -> Result<Vec<ScoredChun
 
 pub struct SynthClient {
     anthro: bool,
+    json_mode: bool,
     client: Client,
     endpoint: Url,
     model: String,
@@ -102,13 +103,29 @@ impl SynthClient {
         let endpoint = completion_endpoint(&base, anthro)?;
         let model = std::env::var("POC_SYNTH_MODEL").unwrap_or_else(|_| default_model.into());
         ensure!(!model.trim().is_empty(), "POC_SYNTH_MODEL cannot be empty");
+        let timeout = std::env::var("POC_SYNTH_TIMEOUT_SECS")
+            .ok()
+            .map(|value| value.parse::<u64>())
+            .transpose()
+            .context("POC_SYNTH_TIMEOUT_SECS must be a whole number")?
+            .unwrap_or(90);
+        ensure!(
+            (1..=300).contains(&timeout),
+            "POC_SYNTH_TIMEOUT_SECS must be between 1 and 300"
+        );
+        let json_mode = match std::env::var("POC_SYNTH_JSON_MODE").as_deref() {
+            Ok("1") => true,
+            Ok("0") | Err(std::env::VarError::NotPresent) => false,
+            _ => bail!("POC_SYNTH_JSON_MODE must be 0 or 1"),
+        };
         let client = Client::builder()
             .tls_backend_native()
             .redirect(Policy::none())
-            .timeout(Duration::from_secs(90))
+            .timeout(Duration::from_secs(timeout))
             .build()?;
         Ok(Self {
             anthro,
+            json_mode,
             client,
             endpoint,
             key,
@@ -127,12 +144,16 @@ impl SynthClient {
                     "max_tokens":8192,"temperature":0.1}),
             )
         } else {
+            let mut body = json!({"model":self.model,"messages":[{"role":"system","content":SYSTEM_PROMPT},
+                {"role":"user","content":content}],"temperature":0.1});
+            if self.json_mode {
+                body["response_format"] = json!({"type":"json_object"});
+            }
             (
                 self.client
                     .post(self.endpoint.clone())
                     .bearer_auth(&self.key),
-                json!({"model":self.model,"messages":[{"role":"system","content":SYSTEM_PROMPT},
-                    {"role":"user","content":content}],"temperature":0.1}),
+                body,
             )
         };
         let mut response = request
@@ -140,11 +161,7 @@ impl SynthClient {
             .send()
             .await
             .context("sending synthesis request")?;
-        ensure!(
-            response.status().is_success(),
-            "synthesis provider returned HTTP {}",
-            response.status()
-        );
+        let status = response.status();
         let mut bytes = Vec::new();
         while let Some(chunk) = response.chunk().await? {
             ensure!(
@@ -152,6 +169,19 @@ impl SynthClient {
                 "synthesis response exceeded 2 MiB"
             );
             bytes.extend_from_slice(&chunk);
+        }
+        if !status.is_success() {
+            let details = serde_json::from_slice::<Value>(&bytes)
+                .ok()
+                .and_then(|body| {
+                    body["error"]["message"]
+                        .as_str()
+                        .map(|message| message.chars().take(500).collect::<String>())
+                });
+            match details {
+                Some(message) => bail!("synthesis provider returned HTTP {status}: {message}"),
+                None => bail!("synthesis provider returned HTTP {status}"),
+            }
         }
         let payload: Value =
             serde_json::from_slice(&bytes).context("invalid synthesis response envelope")?;

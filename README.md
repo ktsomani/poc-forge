@@ -34,6 +34,8 @@ poc-forge verify --dir forge-out --vendor blueprints/llm_gateway.toml --trials 1
 
 The forge command takes a new output directory and publishes it after verification. Open `evidence.html` in a browser or read `AE_BRIEF.md`. `receipt.json` records per-track nearest-rank percentiles, success rate, reported costs, output file digests, source digests, and raw response digests reported by the benchmark. Compare its SHA-256 digest to the Evidence Card stamp to check receipt integrity. The stamp is an unkeyed content digest. `verify` reruns the static and live checks and prints current track statistics. If a receipt exists, it checks the blueprint and project file digests first.
 
+For OpenAI-compatible models that support JSON mode, set `POC_SYNTH_JSON_MODE=1` to request a JSON object at the provider. The synthesis HTTP timeout defaults to 90 seconds. Set `POC_SYNTH_TIMEOUT_SECS` to a value up to 300 for slower providers.
+
 Generated Python runs with the user's OS permissions in a temporary project with an allowlisted environment and a separate uv environment. Use scoped benchmark credentials and trusted blueprints. The static audit rejects known mocking and fabrication patterns. The verifier measures total subprocess wall time independently and rejects impossible aggregate timing, constant latency across five or more trials, malformed digests, and detected secrets. Individual timings, response digests, and costs come from the Python benchmark.
 
 ## Exit codes
