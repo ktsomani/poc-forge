@@ -12,6 +12,7 @@ HARD CONSTRAINTS (Any violation triggers immediate automated rejection):
    If a [baseline] specification is provided, run N baseline trials first, followed by N vendor trials. Send all logs/errors to stderr only. Use actual response billing data or documented tariff and measured usage. An explicit flat benchmark tariff or genuinely free endpoint may be used when declared by the blueprint. Fail clearly if cost cannot be determined. Never log credentials, request authorization headers or secret-bearing response fields.
 7. Leave the project inputs intact. Use only the allowed environment variables. Prevent credential-bearing requests from following redirects automatically. All declared endpoints must be read-only for benchmarking.
 8. Put grounded chunk IDs and SHA-256 citations in README.md. Python files must compute response digests from bytes at runtime and must contain no literal 64-character hexadecimal digest, including provenance digests.
+9. When required_json_keys are configured, build the same structured extraction task for both tracks from the grounded docs. Use JSON object mode and temperature 0.1, omit logprobs and logit_bias, check the keys on every response, and emit schema_valid, prompt_tokens, completion_tokens, and estimated_cost_usd per trial. Preserve valid JSON in the preview by trimming at whole-field boundaries.
 
 OUTPUT FORMAT:
 Return ONLY a raw JSON object (no markdown fences) with these exact 5 string keys:

@@ -84,13 +84,18 @@ fn endpoint(raw: &str) -> Result<Url> {
 }
 
 pub fn validate_blueprint(blueprint: &VendorBlueprint) -> Result<()> {
-    let names: BTreeSet<_> = blueprint.required_env_vars.iter().collect();
+    let names = blueprint.required_vars();
     ensure!(
         !blueprint.name.trim().is_empty() && !blueprint.integration_goal.trim().is_empty(),
         "blueprint name and integration goal must be present"
     );
     ensure!(
-        names.len() == blueprint.required_env_vars.len(),
+        blueprint
+            .required_env_vars
+            .iter()
+            .collect::<BTreeSet<_>>()
+            .len()
+            == blueprint.required_env_vars.len(),
         "duplicate required environment variable"
     );
     let permitted = Regex::new(r"^[A-Z_][A-Z0-9_]*$")?;
@@ -102,34 +107,28 @@ pub fn validate_blueprint(blueprint: &VendorBlueprint) -> Result<()> {
                 && !name.starts_with("LD_")
                 && !name.starts_with("DYLD_")
                 && !name.starts_with("PIP_")
-                && !ESSENTIAL_ENV.contains(&name.as_str())
-                && !WINDOWS_ENV.contains(&name.as_str()),
+                && !ESSENTIAL_ENV.contains(name)
+                && !WINDOWS_ENV.contains(name),
             "invalid or reserved environment variable name: {name}"
         );
     }
-    for name in blueprint.endpoint_env_vars.iter().chain(
-        blueprint
-            .baseline
-            .iter()
-            .flat_map(|baseline| &baseline.endpoint_env_vars),
-    ) {
+    let endpoints: BTreeSet<_> = blueprint.endpoint_vars().collect();
+    for name in &endpoints {
         ensure!(
             names.contains(name),
             "endpoint variable {name} must appear in required_env_vars"
         );
     }
-    for url in blueprint.urls.iter().chain(
-        blueprint
-            .baseline
-            .iter()
-            .flat_map(|baseline| &baseline.urls),
-    ) {
+    for url in blueprint
+        .urls
+        .iter()
+        .chain(blueprint.configured_tracks().flat_map(|track| &track.urls))
+    {
         endpoint(url.as_str())?;
     }
     for cost in blueprint.estimated_cost_per_request_usd.iter().chain(
         blueprint
-            .baseline
-            .iter()
+            .configured_tracks()
             .filter_map(|baseline| baseline.estimated_cost_per_request_usd.as_ref()),
     ) {
         ensure!(
@@ -137,12 +136,70 @@ pub fn validate_blueprint(blueprint: &VendorBlueprint) -> Result<()> {
             "estimated request cost must be finite and nonnegative"
         );
     }
-    if let Some(baseline) = &blueprint.baseline {
+    if let Some(baseline) = &blueprint.baseline
+        && !baseline.is_inference()
+    {
         ensure!(
             !baseline.name.trim().is_empty() && !baseline.integration_goal.trim().is_empty(),
             "baseline name and integration goal must be present"
         );
     }
+    ensure!(
+        blueprint
+            .baseline
+            .as_ref()
+            .is_none_or(|track| track.is_inference() == blueprint.vendor.is_some()),
+        "head-to-head benchmarks must configure both tracks in the same format"
+    );
+    for (name, track) in blueprint
+        .tracks()
+        .iter()
+        .filter_map(|name| blueprint.track_config(name).map(|track| (name, track)))
+    {
+        if *name == "baseline" && !track.is_inference() {
+            continue;
+        }
+        ensure!(
+            track
+                .model
+                .as_ref()
+                .is_some_and(|model| !model.trim().is_empty()),
+            "[{name}] requires a model"
+        );
+        ensure!(
+            track.base_url.is_some() != track.base_url_env.is_some(),
+            "[{name}] requires exactly one of base_url or base_url_env"
+        );
+        let api_key = track
+            .api_key_env
+            .as_deref()
+            .context("inference track requires api_key_env")?;
+        ensure!(
+            !endpoints.contains(api_key),
+            "a key variable cannot also supply an endpoint"
+        );
+        if let Some(url) = &track.base_url {
+            ensure!(
+                endpoint(url.as_str())?.scheme() == "https",
+                "[{name}] base_url must use HTTPS"
+            );
+        }
+        let tariffs = [track.input_cost_per_1m_usd, track.output_cost_per_1m_usd];
+        ensure!(
+            tariffs.iter().all(Option::is_none)
+                || tariffs
+                    .iter()
+                    .all(|rate| rate.is_some_and(|value| value.is_finite() && value >= 0.0)),
+            "[{name}] must provide both finite nonnegative tariff fields or omit both"
+        );
+    }
+    ensure!(
+        blueprint.tracks().iter().all(|name| blueprint
+            .json_keys(name)
+            .iter()
+            .all(|key| !key.trim().is_empty())),
+        "required_json_keys must contain nonempty names"
+    );
     Ok(())
 }
 
@@ -165,39 +222,40 @@ impl RuntimeEnv {
         supplied: Option<(&str, &str)>,
     ) -> Result<Self> {
         let supplied = supplied.filter(|(_, value)| !value.is_empty());
-        let endpoint_names: BTreeSet<_> = blueprint
-            .endpoint_env_vars
-            .iter()
-            .chain(
-                blueprint
-                    .baseline
-                    .iter()
-                    .flat_map(|baseline| &baseline.endpoint_env_vars),
-            )
-            .cloned()
-            .collect();
+        let endpoint_names: BTreeSet<_> = blueprint.endpoint_vars().map(str::to_owned).collect();
         let mut values = BTreeMap::new();
         let mut secrets = Vec::new();
         let mut endpoint_hosts = BTreeSet::new();
-        for name in &blueprint.required_env_vars {
+        for name in blueprint.required_vars() {
             let value = supplied
-                .filter(|(variable, _)| variable == name)
+                .filter(|(variable, _)| *variable == name)
                 .map(|(_, value)| value.to_owned())
                 .or_else(|| std::env::var(name).ok().filter(|value| !value.is_empty()))
                 .with_context(|| format!("missing required environment variable {name}"))?;
             if endpoint_names.contains(name) {
                 let url = endpoint(&value).with_context(|| format!("invalid value for {name}"))?;
+                if blueprint
+                    .configured_tracks()
+                    .any(|track| track.base_url_env.as_deref() == Some(name))
+                {
+                    ensure!(
+                        url.scheme() == "https",
+                        "inference endpoint variable {name} must use HTTPS"
+                    );
+                }
                 endpoint_hosts.insert(url.host_str().context("missing endpoint host")?.to_owned());
             } else {
                 secrets.push(value.clone());
             }
-            values.insert(name.clone(), value);
+            values.insert(name.to_owned(), value);
         }
         for name in [
             "POC_SYNTH_API_KEY",
             "OPENAI_API_KEY",
             "ANTHROPIC_API_KEY",
             "OPENROUTER_API_KEY",
+            "GROQ_API_KEY",
+            "GEMINI_API_KEY",
             "GITHUB_TOKEN",
         ] {
             if let Ok(value) = std::env::var(name)
@@ -450,6 +508,14 @@ pub fn project_paths(dir: &Path) -> Result<BTreeMap<String, String>> {
         .collect()
 }
 
+const DUMMY_HOSTS: &str = r"(?i)(?:\b(?:localhost|127(?:\.[0-9]{1,3}){3}|0\.0\.0\.0|example\.com|httpbin\.org)\b|::1(?:$|[^0-9a-f]))";
+
+pub fn scrub_document_examples(text: &str) -> Result<String> {
+    Ok(Regex::new(DUMMY_HOSTS)?
+        .replace_all(text, "[example host omitted]")
+        .into_owned())
+}
+
 pub fn audit(
     dir: &Path,
     surface: &ProspectSurface,
@@ -480,9 +546,7 @@ pub fn audit(
             ".gitignore must include {path}"
         );
     }
-    let banned_host = Regex::new(
-        r"(?i)(?:\b(?:localhost|127(?:\.[0-9]{1,3}){3}|0\.0\.0\.0|example\.com|httpbin\.org)\b|::1(?:$|[^0-9a-f]))",
-    )?;
+    let banned_host = Regex::new(DUMMY_HOSTS)?;
     let mut allowed_hosts = env.endpoint_hosts.clone();
     for url in surface
         .technical_urls
@@ -496,9 +560,8 @@ pub fn audit(
         .chain(blueprint.urls.iter())
         .chain(
             blueprint
-                .baseline
-                .iter()
-                .flat_map(|baseline| &baseline.urls),
+                .configured_tracks()
+                .flat_map(|track| track.urls.iter().chain(track.base_url.iter())),
         )
     {
         if let Some(host) = url.host_str() {
@@ -589,6 +652,52 @@ fn is_hash(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+fn validate_inference_trial(record: &TrialRecord, blueprint: &VendorBlueprint) -> Result<()> {
+    let keys = blueprint.json_keys(&record.track);
+    let config = blueprint
+        .track_config(&record.track)
+        .filter(|track| track.is_inference());
+    if config.is_none() && keys.is_empty() {
+        ensure!(
+            record.cost_usd.is_some(),
+            "legacy trial must report cost_usd"
+        );
+        return Ok(());
+    }
+    let valid = record
+        .schema_valid
+        .context("missing per-trial schema result")?;
+    let preview: serde_json::Value = serde_json::from_str(&record.sample_preview)
+        .context("structured response preview must be valid JSON")?;
+    let object = preview
+        .as_object()
+        .context("structured response preview must be a JSON object")?;
+    if valid {
+        ensure!(
+            (200..300).contains(&record.status) && keys.iter().all(|key| object.contains_key(*key)),
+            "schema pass is inconsistent with response status or required preview fields"
+        );
+    }
+    let tokens = record.prompt_tokens.zip(record.completion_tokens);
+    ensure!(
+        !(200..300).contains(&record.status) || tokens.is_some(),
+        "successful inference must report both token counts"
+    );
+    let estimated = config.and_then(|config| {
+        tokens.and_then(|(prompt, completion)| config.estimate(prompt, completion))
+    });
+    ensure!(
+        match (estimated, record.estimated_cost_usd) {
+            (None, None) => true,
+            (Some(expected), Some(actual)) =>
+                (expected - actual).abs() <= 1e-10 * expected.abs().max(1.0),
+            _ => false,
+        },
+        "trial estimate disagrees with the configured tariff and measured token usage"
+    );
+    Ok(())
+}
+
 pub fn validate_trials(
     records: &[TrialRecord],
     tracks: &[&str],
@@ -611,7 +720,6 @@ pub fn validate_trials(
     let mut stats = Vec::new();
     for (track, trials) in tracks.iter().zip(records.chunks_exact(n)) {
         let mut success = 0;
-        let mut cost = 0.0;
         let mut latencies = Vec::new();
         for (index, record) in trials.iter().enumerate() {
             ensure!(
@@ -625,16 +733,25 @@ pub fn validate_trials(
                 (100..=599).contains(&record.status)
                     && record.bytes > 0
                     && is_hash(&record.sha256)
-                    && record.sample_preview.chars().count() <= 240
+                    && record.sample_preview.chars().count()
+                        <= if record.schema_valid.is_some()
+                            || record.prompt_tokens.is_some()
+                            || record.completion_tokens.is_some()
+                        {
+                            1600
+                        } else {
+                            240
+                        }
                     && record.latency_ms.is_finite()
                     && record.latency_ms > 0.0
-                    && record.cost_usd.is_finite()
-                    && record.cost_usd >= 0.0,
+                    && [record.cost_usd, record.estimated_cost_usd]
+                        .into_iter()
+                        .flatten()
+                        .all(|value| value.is_finite() && value >= 0.0),
                 "invalid {track} trial {}",
                 record.trial
             );
             success += usize::from((200..300).contains(&record.status));
-            cost += record.cost_usd;
             sum += record.latency_ms;
             latencies.push(record.latency_ms);
         }
@@ -654,8 +771,22 @@ pub fn validate_trials(
             "{track} latency variance is zero"
         );
         let percentile = |percent: usize| latencies[(percent * n).div_ceil(100) - 1];
-        let normalized_cost = (cost / n as f64) * 1000.0;
-        ensure!(normalized_cost.is_finite(), "{track} trial cost overflow");
+        let mean_of = |field: fn(&TrialRecord) -> Option<f64>| {
+            trials
+                .iter()
+                .map(field)
+                .try_fold(0.0, |sum, value| Some(sum + value?))
+                .map(|sum| sum / n as f64)
+        };
+        let normalized_cost = mean_of(|trial| trial.cost_usd).map(|mean| mean * 1000.0);
+        let estimated = mean_of(|trial| trial.estimated_cost_usd).map(|mean| mean * 1000.0);
+        ensure!(
+            normalized_cost
+                .into_iter()
+                .chain(estimated)
+                .all(f64::is_finite),
+            "{track} trial cost overflow"
+        );
         stats.push(TrackStats {
             track: (*track).into(),
             p50_ms: percentile(50),
@@ -664,6 +795,15 @@ pub fn validate_trials(
             mean_ms: mean,
             success_rate: success as f64 / n as f64,
             cost_per_1000_usd: normalized_cost,
+            schema_pass_rate: mean_of(|trial| {
+                trial.schema_valid.map(|valid| f64::from(u8::from(valid)))
+            }),
+            avg_prompt_tokens: mean_of(|trial| trial.prompt_tokens.map(|tokens| tokens as f64)),
+            avg_completion_tokens: mean_of(|trial| {
+                trial.completion_tokens.map(|tokens| tokens as f64)
+            }),
+            est_cost_per_1k_usd: estimated,
+            zero_tariff: None,
         });
     }
     ensure!(
@@ -768,13 +908,38 @@ pub async fn verify(
                 .with_context(|| format!("invalid JSONL record on line {}", line + 1))
         })
         .collect::<Result<Vec<TrialRecord>>>()?;
-    let tracks =
+    for record in &trials {
+        ensure!(
+            !env.contains_secret(record.sample_preview.as_bytes()),
+            "secret scan failed for decoded response preview"
+        );
+        validate_inference_trial(record, blueprint)?;
+    }
+    let mut tracks =
         validate_trials(&trials, blueprint.tracks(), n, elapsed_ms).with_context(|| {
             format!(
                 "benchmark stderr: {}",
                 env.redact(&String::from_utf8_lossy(&stderr))
             )
         })?;
+    for stats in &mut tracks {
+        let config = blueprint.track_config(&stats.track);
+        stats.zero_tariff = config
+            .and_then(|track| {
+                track
+                    .input_cost_per_1m_usd
+                    .zip(track.output_cost_per_1m_usd)
+            })
+            .map(|(input, output)| input == 0.0 && output == 0.0)
+            .or_else(|| {
+                let flat = if stats.track == "baseline" {
+                    config.and_then(|track| track.estimated_cost_per_request_usd)
+                } else {
+                    blueprint.estimated_cost_per_request_usd
+                };
+                flat.map(|rate| rate == 0.0)
+            });
+    }
     env.scan(project.path())?;
     env.scan(dir)?;
     ensure!(
@@ -803,7 +968,27 @@ pub fn build_receipt(
             p95_ms: vendor.p95_ms - baseline.p95_ms,
             p99_ms: vendor.p99_ms - baseline.p99_ms,
             success_rate: vendor.success_rate - baseline.success_rate,
-            cost_per_1000_usd: vendor.cost_per_1000_usd - baseline.cost_per_1000_usd,
+            cost_per_1000_usd: vendor
+                .cost_per_1000_usd
+                .zip(baseline.cost_per_1000_usd)
+                .map(|(vendor, baseline)| vendor - baseline),
+        }),
+        _ => None,
+    };
+    let comparison = match run.tracks.as_slice() {
+        [baseline, vendor] => Some(poc_core::Comparison {
+            p50_speedup: baseline.p50_ms / vendor.p50_ms,
+            p95_speedup: baseline.p95_ms / vendor.p95_ms,
+            cost_delta_pct: vendor
+                .est_cost_per_1k_usd
+                .zip(baseline.est_cost_per_1k_usd)
+                .or_else(|| vendor.cost_per_1000_usd.zip(baseline.cost_per_1000_usd))
+                .filter(|(_, baseline)| *baseline > 0.0)
+                .map(|(vendor, baseline)| 100.0 * (vendor - baseline) / baseline),
+            schema_delta_pct: vendor
+                .schema_pass_rate
+                .zip(baseline.schema_pass_rate)
+                .map(|(vendor, baseline)| 100.0 * (vendor - baseline)),
         }),
         _ => None,
     };
@@ -817,6 +1002,10 @@ pub fn build_receipt(
         elapsed_ms: run.elapsed_ms,
         tracks: run.tracks,
         baseline_vs_vendor,
+        comparison,
+        prospect_surface: None,
+        vendor_track_name: None,
+        baseline_track_name: None,
         trials: run.trials,
         file_sha256: run.file_sha256,
     }
@@ -835,6 +1024,8 @@ mod tests {
             urls: vec![],
             endpoint_env_vars: vec![],
             estimated_cost_per_request_usd: None,
+            required_json_keys: vec![],
+            vendor: None,
             baseline: None,
         }
     }
@@ -923,7 +1114,11 @@ mod tests {
                 bytes: 7,
                 sha256: sha256("payload"),
                 sample_preview: "payload".into(),
-                cost_usd: 0.003,
+                cost_usd: Some(0.003),
+                schema_valid: None,
+                prompt_tokens: None,
+                completion_tokens: None,
+                estimated_cost_usd: None,
             })
             .collect()
     }
@@ -993,6 +1188,62 @@ mod tests {
         let env = RuntimeEnv::collect_with_secret(&config, Some((name, secret)))?;
         assert_eq!(env.values.get(name).map(String::as_str), Some(secret));
         assert_eq!(env.redact(secret), "[redacted]");
+        Ok(())
+    }
+
+    #[test]
+    fn evaluates_tokens_tariff_and_schema_in_a_head_to_head_receipt() -> Result<()> {
+        let config: VendorBlueprint = serde_json::from_value(serde_json::json!({
+            "name":"Comparison","integration_goal":"Extract endpoints",
+            "required_json_keys":["endpoints"],
+            "vendor":{"base_url":"https://api.groq.com/openai/v1","api_key_env":"GROQ_API_KEY","model":"vendor","input_cost_per_1m_usd":1.0,"output_cost_per_1m_usd":2.0},
+            "baseline":{"base_url":"https://generativelanguage.googleapis.com/v1beta/openai/","api_key_env":"GEMINI_API_KEY","model":"baseline","input_cost_per_1m_usd":2.0,"output_cost_per_1m_usd":4.0}
+        }))?;
+        validate_blueprint(&config)?;
+        let mut trials = Vec::new();
+        for track in config.tracks() {
+            let mut trial = valid_trials().remove(0);
+            trial.track = (*track).to_owned();
+            let baseline = *track == "baseline";
+            trial.latency_ms = if baseline { 200.0 } else { 100.0 };
+            trial.schema_valid = Some(!baseline);
+            trial.sample_preview = if baseline {
+                "{}"
+            } else {
+                r#"{"endpoints":[]}"#
+            }
+            .into();
+            trial.prompt_tokens = Some(100);
+            trial.completion_tokens = Some(50);
+            trial.estimated_cost_usd = Some(if baseline { 0.0004 } else { 0.0002 });
+            validate_inference_trial(&trial, &config)?;
+            trials.push(trial);
+        }
+        let mut invalid = trials[1].clone();
+        invalid.sample_preview = "{}".into();
+        assert!(validate_inference_trial(&invalid, &config).is_err());
+        invalid.sample_preview = trials[1].sample_preview.clone();
+        invalid.estimated_cost_usd = Some(0.0);
+        assert!(validate_inference_trial(&invalid, &config).is_err());
+        let tracks = validate_trials(&trials, config.tracks(), 1, 350.0)?;
+        let receipt = build_receipt(
+            VerifiedRun {
+                elapsed_ms: 350.0,
+                tracks,
+                trials,
+                file_sha256: BTreeMap::new(),
+            },
+            "test.invalid".into(),
+            "Comparison".into(),
+            String::new(),
+            String::new(),
+            Vec::new(),
+        );
+        let comparison = receipt.comparison.context("missing comparison")?;
+        assert_eq!(comparison.p95_speedup, 2.0);
+        assert_eq!(comparison.cost_delta_pct, Some(-50.0));
+        assert_eq!(comparison.schema_delta_pct, Some(100.0));
+        assert_eq!(receipt.tracks[1].avg_completion_tokens, Some(50.0));
         Ok(())
     }
 

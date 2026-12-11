@@ -11,6 +11,8 @@ use std::{
 };
 
 pub const SYSTEM_PROMPT: &str = include_str!("system.txt");
+mod structured;
+pub use structured::build as synthesize_structured;
 
 pub fn ground(root: &Path, blueprint: &VendorBlueprint) -> Result<Vec<ScoredChunk>> {
     let queries = [
@@ -24,9 +26,19 @@ pub fn ground(root: &Path, blueprint: &VendorBlueprint) -> Result<Vec<ScoredChun
         .collect::<Result<Vec<_>>>()?;
     let mut chosen = Vec::new();
     let mut seen = HashSet::new();
+    let canonical: HashSet<_> = sets
+        .iter()
+        .flat_map(|hits| hits.as_slice())
+        .filter(|hit| !hit.chunk.url.path().trim_end_matches('/').ends_with(".md"))
+        .map(|hit| poc_index::canonical_key(&hit.chunk.url))
+        .collect();
     for _ in 0..8 {
         for hits in &mut sets {
-            if let Some(hit) = hits.find(|hit| seen.insert(hit.chunk.sha256.clone())) {
+            if let Some(hit) = hits.find(|hit| {
+                let suffix = hit.chunk.url.path().trim_end_matches('/').ends_with(".md");
+                (!suffix || !canonical.contains(&poc_index::canonical_key(&hit.chunk.url)))
+                    && seen.insert(hit.chunk.sha256.clone())
+            }) {
                 chosen.push(hit);
                 if chosen.len() == 8 {
                     return Ok(chosen);
@@ -92,7 +104,25 @@ impl SynthClient {
                 "claude-sonnet-4-6",
                 "ANTHROPIC_API_KEY",
             ),
-            _ => bail!("POC_SYNTH_PROVIDER must be openai or anthropic"),
+            "openrouter" => (
+                false,
+                "https://openrouter.ai/api/v1",
+                "openrouter/free",
+                "OPENROUTER_API_KEY",
+            ),
+            "groq" => (
+                false,
+                "https://api.groq.com/openai/v1",
+                "openai/gpt-oss-20b",
+                "GROQ_API_KEY",
+            ),
+            "gemini" => (
+                false,
+                "https://generativelanguage.googleapis.com/v1beta/openai/",
+                "gemini-3.8-flash",
+                "GEMINI_API_KEY",
+            ),
+            _ => bail!("POC_SYNTH_PROVIDER must be openai, anthropic, openrouter, groq, or gemini"),
         };
         let key = std::env::var("POC_SYNTH_API_KEY")
             .or_else(|_| std::env::var(key_name))
@@ -113,6 +143,38 @@ impl SynthClient {
     pub fn for_openrouter(key: String) -> Result<Self> {
         let model = std::env::var("POC_SYNTH_MODEL").unwrap_or_else(|_| "openrouter/free".into());
         Self::new(key, "https://openrouter.ai/api/v1", model, false, true, 240)
+    }
+
+    pub fn from_detected(provider: &str, key: String) -> Result<Self> {
+        let (base, model, anthro, json) = match provider {
+            "openrouter" => return Self::for_openrouter(key),
+            "groq" => (
+                "https://api.groq.com/openai/v1",
+                "openai/gpt-oss-20b",
+                false,
+                true,
+            ),
+            "gemini" => (
+                "https://generativelanguage.googleapis.com/v1beta/openai/",
+                "gemini-3.8-flash",
+                false,
+                true,
+            ),
+            "openai" => ("https://api.openai.com", "gpt-4.1-mini", false, false),
+            "anthropic" => (
+                "https://api.anthropic.com",
+                "claude-sonnet-4-6",
+                true,
+                false,
+            ),
+            _ => bail!("unknown synthesis provider"),
+        };
+        let model = std::env::var("POC_SYNTH_MODEL").unwrap_or_else(|_| model.into());
+        Self::new(key, base, model, anthro, json, 90)
+    }
+
+    pub fn provider_name(&self) -> &str {
+        self.endpoint.host_str().unwrap_or("configured provider")
     }
 
     pub fn runtime_env(&self, blueprint: &VendorBlueprint) -> Result<RuntimeEnv> {

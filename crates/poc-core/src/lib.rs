@@ -53,6 +53,10 @@ pub struct ProspectSurface {
     pub technical_urls: Vec<Url>,
     pub indexed_chunks: usize,
     pub surface_score: u8,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub auth_mechanisms: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mcp_endpoints: Vec<Url>,
 }
 impl ProspectSurface {
     pub fn assess(&mut self) -> Result<(), ForgeError> {
@@ -134,20 +138,103 @@ pub struct VendorBlueprint {
     pub endpoint_env_vars: Vec<String>,
     #[serde(default)]
     pub estimated_cost_per_request_usd: Option<f64>,
+    #[serde(default)]
+    pub required_json_keys: Vec<String>,
+    pub vendor: Option<BaselineConfig>,
     pub baseline: Option<BaselineConfig>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BaselineConfig {
+    #[serde(default)]
     pub name: String,
+    #[serde(default)]
     pub integration_goal: String,
     #[serde(default)]
     pub urls: Vec<Url>,
     #[serde(default)]
     pub endpoint_env_vars: Vec<String>,
     pub estimated_cost_per_request_usd: Option<f64>,
+    pub base_url_env: Option<String>,
+    pub base_url: Option<Url>,
+    pub api_key_env: Option<String>,
+    pub model: Option<String>,
+    pub input_cost_per_1m_usd: Option<f64>,
+    pub output_cost_per_1m_usd: Option<f64>,
+    #[serde(default)]
+    pub required_json_keys: Vec<String>,
+}
+impl BaselineConfig {
+    pub fn is_inference(&self) -> bool {
+        self.model.is_some()
+            || self.base_url.is_some()
+            || self.base_url_env.is_some()
+            || self.api_key_env.is_some()
+            || self.input_cost_per_1m_usd.is_some()
+            || self.output_cost_per_1m_usd.is_some()
+            || !self.required_json_keys.is_empty()
+    }
+
+    pub fn estimate(&self, prompt: u64, completion: u64) -> Option<f64> {
+        Some(
+            (prompt as f64 * self.input_cost_per_1m_usd?
+                + completion as f64 * self.output_cost_per_1m_usd?)
+                / 1_000_000.0,
+        )
+    }
 }
 impl VendorBlueprint {
+    pub fn track_config(&self, track: &str) -> Option<&BaselineConfig> {
+        match track {
+            "vendor" => self.vendor.as_ref(),
+            "baseline" => self.baseline.as_ref(),
+            _ => None,
+        }
+    }
+
+    pub fn configured_tracks(&self) -> impl Iterator<Item = &BaselineConfig> {
+        self.vendor.iter().chain(&self.baseline)
+    }
+
+    pub fn required_vars(&self) -> std::collections::BTreeSet<&str> {
+        self.required_env_vars
+            .iter()
+            .map(String::as_str)
+            .chain(self.configured_tracks().flat_map(|track| {
+                track
+                    .api_key_env
+                    .as_deref()
+                    .into_iter()
+                    .chain(track.base_url_env.as_deref())
+            }))
+            .collect()
+    }
+
+    pub fn endpoint_vars(&self) -> impl Iterator<Item = &str> {
+        self.endpoint_env_vars
+            .iter()
+            .map(String::as_str)
+            .chain(self.configured_tracks().flat_map(|track| {
+                track
+                    .endpoint_env_vars
+                    .iter()
+                    .map(String::as_str)
+                    .chain(track.base_url_env.as_deref())
+            }))
+    }
+
+    pub fn json_keys(&self, track: &str) -> std::collections::BTreeSet<&str> {
+        self.required_json_keys
+            .iter()
+            .map(String::as_str)
+            .chain(
+                self.track_config(track)
+                    .into_iter()
+                    .flat_map(|config| config.required_json_keys.iter().map(String::as_str)),
+            )
+            .collect()
+    }
+
     pub fn tracks(&self) -> &[&str] {
         if self.baseline.is_some() {
             &["baseline", "vendor"]
@@ -174,9 +261,17 @@ pub struct TrialRecord {
     pub bytes: usize,
     pub sha256: String,
     pub sample_preview: String,
-    pub cost_usd: f64,
+    pub cost_usd: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema_valid: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_tokens: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completion_tokens: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub estimated_cost_usd: Option<f64>,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct TrackStats {
     pub track: String,
     pub p50_ms: f64,
@@ -184,7 +279,17 @@ pub struct TrackStats {
     pub p99_ms: f64,
     pub mean_ms: f64,
     pub success_rate: f64,
-    pub cost_per_1000_usd: f64,
+    pub cost_per_1000_usd: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema_pass_rate: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avg_prompt_tokens: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avg_completion_tokens: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub est_cost_per_1k_usd: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zero_tariff: Option<bool>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 pub struct BaselineDelta {
@@ -192,7 +297,15 @@ pub struct BaselineDelta {
     pub p95_ms: f64,
     pub p99_ms: f64,
     pub success_rate: f64,
-    pub cost_per_1000_usd: f64,
+    pub cost_per_1000_usd: Option<f64>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Comparison {
+    pub p50_speedup: f64,
+    pub p95_speedup: f64,
+    pub cost_delta_pct: Option<f64>,
+    /// Vendor minus baseline, in percentage points.
+    pub schema_delta_pct: Option<f64>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChunkCitation {
@@ -222,6 +335,14 @@ pub struct BenchReceipt {
     pub elapsed_ms: f64,
     pub tracks: Vec<TrackStats>,
     pub baseline_vs_vendor: Option<BaselineDelta>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comparison: Option<Comparison>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prospect_surface: Option<ProspectSurface>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vendor_track_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baseline_track_name: Option<String>,
     pub trials: Vec<TrialRecord>,
     pub file_sha256: std::collections::BTreeMap<String, String>,
 }
@@ -243,6 +364,17 @@ pub const PROJECT_FILES: [&str; 5] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn loads_a_published_v01_receipt() -> Result<(), serde_json::Error> {
+        let receipt: BenchReceipt =
+            serde_json::from_slice(include_bytes!("../../../examples/resend.com/receipt.json"))?;
+        assert_eq!(receipt.trials.len(), 10);
+        assert!(receipt.comparison.is_none());
+        assert!(receipt.trials[0].cost_usd.is_some());
+        assert!(receipt.trials[0].schema_valid.is_none());
+        Ok(())
+    }
 
     #[test]
     fn surface_gate_and_hash_are_stable() -> Result<(), ForgeError> {

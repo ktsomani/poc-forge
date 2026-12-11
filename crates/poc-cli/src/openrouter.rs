@@ -16,7 +16,7 @@ fn valid_key(value: String) -> Result<String> {
     Ok(key.to_owned())
 }
 
-fn configured_key() -> Result<Option<String>> {
+pub fn configured_key() -> Result<Option<String>> {
     if let Ok(value) = std::env::var(KEY_VAR)
         && !value.trim().is_empty()
     {
@@ -41,10 +41,7 @@ pub fn readiness() -> Result<String> {
 }
 
 pub fn verification_env(blueprint: &VendorBlueprint) -> Result<RuntimeEnv> {
-    if blueprint
-        .required_env_vars
-        .iter()
-        .any(|name| name == KEY_VAR)
+    if blueprint.required_vars().contains(KEY_VAR)
         && let Some(key) = configured_key()?
     {
         return RuntimeEnv::collect_with_secret(blueprint, Some((KEY_VAR, &key)));

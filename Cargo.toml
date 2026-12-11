@@ -3,7 +3,7 @@ members = ["crates/poc-core", "crates/poc-index", "crates/poc-probe", "crates/po
 resolver = "3"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT"
 
@@ -28,7 +28,6 @@ tempfile = "3"
 regex = "1"
 walkdir = "2"
 clap = { version = "4", features = ["derive"] }
-dirs = "6"
 rustpython-parser = "0.4"
 anyhow = "1"
 poc-core = { path = "crates/poc-core" }

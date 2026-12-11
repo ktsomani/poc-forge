@@ -1,0 +1,23 @@
+# Use free-tier Groq and Gemini keys for free-tier execution.
+# These USD tariffs estimate standard production pricing, regardless of account billing.
+# Groq model card: https://console.groq.com/docs/model/openai/gpt-oss-20b
+# Gemini Standard pricing through 2026-12-31: https://aistudio.google.com/docs/pricing#gemini-3.8-flash
+name = "Inference Showdown"
+integration_goal = "Extract a prospect's integration surface from its official technical docs. Return its name, authentication mechanism, primary API endpoints, and actionable integration notes with source URLs. Use null or an empty list when evidence is missing."
+required_json_keys = ["prospect", "auth_mechanism", "primary_endpoints", "integration_notes"]
+
+[vendor]
+name = "Groq GPT-OSS 20B"
+base_url = "https://api.groq.com/openai/v1"
+api_key_env = "GROQ_API_KEY"
+model = "openai/gpt-oss-20b"
+input_cost_per_1m_usd = 0.075
+output_cost_per_1m_usd = 0.30
+
+[baseline]
+name = "Gemini 3.8 Flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+api_key_env = "GEMINI_API_KEY"
+model = "gemini-3.8-flash"
+input_cost_per_1m_usd = 0.75
+output_cost_per_1m_usd = 3.75

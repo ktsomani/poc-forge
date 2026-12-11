@@ -75,20 +75,22 @@ pub fn is_technical(url: &Url) -> bool {
                 "readme.md" | "pyproject.toml" | "package.json" | "cargo.toml"
             );
     }
-    matches!(
-        segments.first().copied(),
-        Some("docs" | "api" | "reference" | "sdk" | "developers")
-    ) || matches!(
-        file,
-        "llms.txt"
-            | "llms-full.txt"
-            | "openapi.json"
-            | "openapi.yaml"
-            | "openapi.yml"
-            | "swagger.json"
-            | "swagger.yaml"
-            | "swagger.yml"
-    )
+    is_mcp_url(url)
+        || matches!(
+            segments.first().copied(),
+            Some("docs" | "api" | "reference" | "sdk" | "developers")
+        )
+        || matches!(
+            file,
+            "llms.txt"
+                | "llms-full.txt"
+                | "openapi.json"
+                | "openapi.yaml"
+                | "openapi.yml"
+                | "swagger.json"
+                | "swagger.yaml"
+                | "swagger.yml"
+        )
 }
 
 pub struct Page {
@@ -343,6 +345,91 @@ pub struct CrawlOutput {
     pub urls: Vec<Url>,
     pub attempted: usize,
     pub github_orgs: BTreeSet<String>,
+    pub mcp_endpoints: BTreeSet<Url>,
+}
+
+pub fn is_mcp_url(url: &Url) -> bool {
+    matches!(
+        url.path().trim_end_matches('/').rsplit('/').next(),
+        Some("mcp" | "mcp.json" | "mcp-server.json")
+    )
+}
+
+pub fn canonical_key(url: &Url) -> Url {
+    let mut key = url.clone();
+    let path = url.path().trim_end_matches('/');
+    key.set_path(
+        path.strip_suffix(".md")
+            .unwrap_or(path)
+            .trim_end_matches('/'),
+    );
+    key.set_fragment(None);
+    key
+}
+
+fn preferred_urls<'a>(urls: impl IntoIterator<Item = &'a Url>) -> HashMap<Url, &'a Url> {
+    let mut preferred = HashMap::new();
+    for url in urls {
+        let key = canonical_key(url);
+        preferred
+            .entry(key)
+            .and_modify(|current: &mut &Url| {
+                if current.path().ends_with(".md") && !url.path().ends_with(".md") {
+                    *current = url;
+                }
+            })
+            .or_insert(url);
+    }
+    preferred
+}
+
+pub fn canonicalize_chunks(chunks: Vec<DocChunk>) -> Vec<DocChunk> {
+    let preferred: HashSet<_> = preferred_urls(chunks.iter().map(|chunk| &chunk.url))
+        .into_values()
+        .cloned()
+        .collect();
+    chunks
+        .into_iter()
+        .filter(|chunk| preferred.contains(&chunk.url))
+        .map(|mut chunk| {
+            chunk.heading = clean_heading(&chunk.heading);
+            chunk
+        })
+        .collect()
+}
+
+fn clean_heading(heading: &str) -> String {
+    let mut output = String::new();
+    let mut remaining = heading;
+    while let Some((prefix, anchor)) = remaining.split_once("](#") {
+        let (Some((text, label)), Some((_, rest))) =
+            (prefix.rsplit_once('['), anchor.split_once(')'))
+        else {
+            break;
+        };
+        output.push_str(text);
+        output.push_str(label);
+        remaining = rest;
+    }
+    output.push_str(remaining);
+    output
+        .replace("**", "")
+        .replace("__", "")
+        .replace('\x60', "")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn is_boilerplate(heading: &str) -> bool {
+    [
+        "Querying This Documentation",
+        "Pages",
+        "Table of Contents",
+        "On this page",
+    ]
+    .iter()
+    .any(|label| heading.eq_ignore_ascii_case(label))
 }
 
 pub async fn crawl_technical_docs(
@@ -394,6 +481,12 @@ pub async fn crawl_technical_docs(
                 page.body.clone()
             };
             for link in related_links(&page) {
+                if link.scheme() == "https"
+                    && link.host_str().is_some_and(|host| hosts.contains(host))
+                    && is_mcp_url(&link)
+                {
+                    output.mcp_endpoints.insert(link.clone());
+                }
                 if link.host_str() == Some("github.com")
                     && let Some(org) = link.path_segments().and_then(|mut parts| parts.next())
                     && !org.is_empty()
@@ -424,6 +517,12 @@ pub async fn crawl_technical_docs(
             output.urls.push(page.url);
         }
     }
+    let preferred: HashSet<_> = preferred_urls(&output.urls)
+        .into_values()
+        .cloned()
+        .collect();
+    output.urls.retain(|url| preferred.contains(url));
+    output.chunks = canonicalize_chunks(output.chunks);
     output.attempted = visited.len();
     Ok(output)
 }
@@ -435,7 +534,7 @@ fn emit(chunks: &mut Vec<DocChunk>, url: &Url, title: &str, heading: &str, conte
             chunk_id: sha256(format!("{url}\n{heading}\n{}\n{body}", chunks.len())),
             url: url.clone(),
             title: title.into(),
-            heading: heading.into(),
+            heading: clean_heading(heading),
             content: body.into(),
             sha256: sha256(body),
             byte_len: body.len(),
@@ -485,6 +584,7 @@ pub fn chunk_markdown(url: &Url, title: &str, markdown: &str) -> Vec<DocChunk> {
 }
 
 pub fn build_index(root: &Path, chunks: &[DocChunk]) -> Result<IndexStats> {
+    let chunks = canonicalize_chunks(chunks.to_vec());
     let path = root.join(".poc-index");
     fs::create_dir_all(&path)?;
     let mut builder = Schema::builder();
@@ -498,7 +598,7 @@ pub fn build_index(root: &Path, chunks: &[DocChunk]) -> Result<IndexStats> {
     writer.delete_all_documents()?;
     let mut manifest_file = tempfile::NamedTempFile::new_in(&path)?;
     let mut manifest = BufWriter::new(manifest_file.as_file_mut());
-    for chunk in chunks {
+    for chunk in &chunks {
         let encoded = serde_json::to_string(chunk)?;
         writer.add_document(
             tantivy::doc!(id => encoded.as_str(), title => chunk.title.as_str(),
@@ -553,9 +653,9 @@ pub fn query_index(root: &Path, query: &str, top_k: usize) -> Result<Vec<ScoredC
     let query_ast = parser.parse_query(&terms)?;
     let searcher = index.reader()?.searcher();
     #[cfg(feature = "neural")]
-    let limit = 25;
+    let limit = top_k.max(25).saturating_mul(4);
     #[cfg(not(feature = "neural"))]
-    let limit = top_k;
+    let limit = top_k.saturating_mul(4);
     let hits = searcher.search(&query_ast, &TopDocs::with_limit(limit).order_by_score())?;
     let results = hits
         .into_iter()
@@ -565,16 +665,25 @@ pub fn query_index(root: &Path, query: &str, top_k: usize) -> Result<Vec<ScoredC
                 .get_first(id)
                 .and_then(|value| value.as_str())
                 .context("missing chunk payload")?;
-            let chunk: DocChunk = serde_json::from_str(raw)?;
+            let mut chunk: DocChunk = serde_json::from_str(raw)?;
             ensure!(
                 chunk.sha256 == sha256(&chunk.content) && chunk.byte_len == chunk.content.len(),
                 "indexed chunk digest or length mismatch"
             );
+            chunk.heading = clean_heading(&chunk.heading);
             Ok(ScoredChunk { chunk, score })
         })
         .collect::<Result<Vec<_>>>()?;
+    let preferred = preferred_urls(results.iter().map(|hit| &hit.chunk.url))
+        .into_values()
+        .cloned()
+        .collect::<HashSet<_>>();
+    let results: Vec<_> = results
+        .into_iter()
+        .filter(|hit| !is_boilerplate(&hit.chunk.heading) && preferred.contains(&hit.chunk.url))
+        .collect();
     #[cfg(feature = "neural")]
-    let results = neural_rerank(query, results)?;
+    let results = neural_rerank(query, results.into_iter().take(25).collect())?;
     Ok(results.into_iter().take(top_k).collect())
 }
 
@@ -615,6 +724,47 @@ fn neural_rerank(query: &str, mut hits: Vec<ScoredChunk>) -> Result<Vec<ScoredCh
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cleans_markdown_heading_anchors() {
+        assert_eq!(
+            clean_heading("**Key Takeaways**[](#key-takeaways)"),
+            "Key Takeaways"
+        );
+        assert_eq!(clean_heading("__[On this page](#home)__"), "On this page");
+    }
+
+    #[test]
+    fn aliases_prefer_a_crawled_canonical_url_and_filter_navigation() -> Result<()> {
+        let html = Url::parse("https://test.invalid/docs/guide")?;
+        let markdown = Url::parse("https://test.invalid/docs/guide.md")?;
+        let standalone = Url::parse("https://test.invalid/docs/other.md")?;
+        let mut chunks = chunk_markdown(&markdown, "Guide", "## Key Takeaways\nSDK authentication");
+        chunks.extend(chunk_markdown(
+            &html,
+            "Guide",
+            "## Key Takeaways\nSDK authentication\n## Pages\nSDK authentication",
+        ));
+        chunks.extend(chunk_markdown(
+            &standalone,
+            "Other",
+            "## Endpoints\nSDK authentication",
+        ));
+        let directory = tempfile::tempdir()?;
+        let stats = build_index(directory.path(), &chunks)?;
+        assert_eq!(stats.indexed_pages, 2);
+        #[cfg(not(feature = "neural"))]
+        {
+            let hits = query_index(directory.path(), "SDK authentication", 8)?;
+            assert!(hits.iter().any(|hit| hit.chunk.url == html));
+            assert!(hits.iter().any(|hit| hit.chunk.url == standalone));
+            assert!(
+                hits.iter()
+                    .all(|hit| hit.chunk.url != markdown && hit.chunk.heading != "Pages")
+            );
+        }
+        Ok(())
+    }
 
     #[tokio::test]
     async fn local_http_is_blocked_before_connecting() -> Result<()> {

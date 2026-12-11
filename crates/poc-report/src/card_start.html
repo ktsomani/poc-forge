@@ -2,12 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>poc-forge Evidence Card</title><style>
-:root{color-scheme:dark;--bg:#0d1420;--card:#141e2d;--line:#2c384c;--ink:#e9f0fa;--muted:#a8b7cc;--green:#58e1b4;--violet:#a0aafc}
+:root{color-scheme:dark;--bg:#0d1420;--card:#141e2d;--line:#2c384c;--ink:#e9f0fa;--muted:#a8b7cc;--green:#2dd4bf;--amber:#f59e0b}
 *{box-sizing:border-box}body{max-width:1040px;margin:auto;padding:32px 20px;font:16px/1.55 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 header{padding:24px 4px 30px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(32px,6vw,58px);letter-spacing:-.04em;overflow-wrap:anywhere}
-h2{font-size:21px}h3{font-size:15px}.muted,dt,footer{color:var(--muted)}.badge{display:inline-block;padding:4px 12px;border:1px solid var(--green);border-radius:100px;color:var(--green);font-size:13px;font-weight:700;letter-spacing:.04em}.vendor,a{color:var(--green)}.baseline{color:var(--violet)}
-section{padding:22px;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:14px}.delta{border-color:var(--violet)}
+h2{font-size:21px}h3{font-size:15px}.muted,dt,footer{color:var(--muted)}.badge{display:inline-block;padding:4px 12px;border:1px solid var(--green);border-radius:100px;color:var(--green);font-size:13px;font-weight:700;letter-spacing:.04em}.vendor,a{color:var(--green)}.baseline{color:var(--amber)}
+section{padding:22px;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:14px}.delta{border-color:var(--green);background:#102827}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:14px 0 0}.kpis div{background:var(--bg);padding:12px;border-radius:9px}dd{margin:0;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
 svg{width:100%;display:block;fill:var(--muted);font:13px system-ui,sans-serif}.legend{display:flex;gap:20px}.scroll{overflow:auto}
 table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}td code{font-size:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:var(--bg);border-radius:8px}footer{padding:15px 4px}footer code{overflow-wrap:anywhere}
+.metrics thead{background:var(--bg)}.sample-meta{color:var(--muted);font-size:.82rem}.sample-meta span{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin-bottom:3px}
+@media(max-width:520px){body{padding:16px 10px}section{padding:14px}.metrics{min-width:430px}svg{font-size:20px}}
 </style></head><body>

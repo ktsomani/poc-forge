@@ -58,7 +58,7 @@ fn cache_read(
 
 fn cache_key(domain: &str, github: Option<&str>, max_pages: usize) -> String {
     format!(
-        "1\n{domain}\n{}\n{max_pages}",
+        "2\n{domain}\n{}\n{max_pages}",
         github.unwrap_or_default().to_ascii_lowercase()
     )
 }
@@ -117,6 +117,8 @@ pub async fn probe(options: &ProbeOptions<'_>) -> Result<ProspectSurface> {
         (&domain, "/swagger.json"),
         (&docs, "/openapi.json"),
         (&api, "/openapi.json"),
+        (&domain, "/.well-known/mcp.json"),
+        (&api, "/mcp"),
         (&domain, "/sitemap.xml"),
     ];
     let candidates = discovery_paths
@@ -176,6 +178,10 @@ pub async fn probe(options: &ProbeOptions<'_>) -> Result<ProspectSurface> {
                 continue;
             }
             surface.openapi_endpoints.extend(endpoints);
+            surface.auth_mechanisms.extend(openapi_auth(&page.body));
+        }
+        if poc_index::is_mcp_url(&page.url) && serde_json::from_str::<Value>(&page.body).is_ok() {
+            surface.mcp_endpoints.push(page.url.clone());
         }
         seeds.push(page.url);
     }
@@ -212,6 +218,11 @@ pub async fn probe(options: &ProbeOptions<'_>) -> Result<ProspectSurface> {
         }
     }
     surface.technical_urls = output.urls;
+    surface.mcp_endpoints.extend(output.mcp_endpoints);
+    surface.mcp_endpoints.sort();
+    surface.mcp_endpoints.dedup();
+    surface.auth_mechanisms.sort();
+    surface.auth_mechanisms.dedup();
     surface.indexed_chunks = output.chunks.len();
     surface.assess().map_err(|error| match error {
         poc_core::ForgeError::InsufficientSurface(detail) if !discovery_errors.is_empty() => {
@@ -298,6 +309,29 @@ fn openapi_endpoints(url: &Url, body: &str) -> Vec<EndpointSummary> {
         }
     }
     endpoints
+}
+
+fn openapi_auth(body: &str) -> Vec<String> {
+    let Ok(spec) = serde_yaml::from_str::<Value>(body) else {
+        return Vec::new();
+    };
+    spec.pointer("/components/securitySchemes")
+        .or_else(|| spec.get("securityDefinitions"))
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(name, config)| {
+            let kind = config.get("type")?.as_str()?;
+            let detail = config
+                .get("scheme")
+                .or_else(|| config.get("name"))
+                .and_then(Value::as_str);
+            Some(detail.map_or_else(
+                || format!("{name} ({kind})"),
+                |detail| format!("{name} ({kind}, {detail})"),
+            ))
+        })
+        .collect()
 }
 
 async fn github_repos(org: &str, crawl: &CrawlConfig) -> Result<(Vec<RepoSignal>, Vec<Url>)> {
