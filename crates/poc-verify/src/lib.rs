@@ -156,6 +156,15 @@ pub struct RuntimeEnv {
 }
 impl RuntimeEnv {
     pub fn collect(blueprint: &VendorBlueprint) -> Result<Self> {
+        Self::collect_with_secret(blueprint, None)
+    }
+
+    /// Add a credential to the redactor and expose it only through a declared blueprint variable.
+    pub fn collect_with_secret(
+        blueprint: &VendorBlueprint,
+        supplied: Option<(&str, &str)>,
+    ) -> Result<Self> {
+        let supplied = supplied.filter(|(_, value)| !value.is_empty());
         let endpoint_names: BTreeSet<_> = blueprint
             .endpoint_env_vars
             .iter()
@@ -171,9 +180,10 @@ impl RuntimeEnv {
         let mut secrets = Vec::new();
         let mut endpoint_hosts = BTreeSet::new();
         for name in &blueprint.required_env_vars {
-            let value = std::env::var(name)
-                .ok()
-                .filter(|value| !value.is_empty())
+            let value = supplied
+                .filter(|(variable, _)| variable == name)
+                .map(|(_, value)| value.to_owned())
+                .or_else(|| std::env::var(name).ok().filter(|value| !value.is_empty()))
                 .with_context(|| format!("missing required environment variable {name}"))?;
             if endpoint_names.contains(name) {
                 let url = endpoint(&value).with_context(|| format!("invalid value for {name}"))?;
@@ -187,6 +197,7 @@ impl RuntimeEnv {
             "POC_SYNTH_API_KEY",
             "OPENAI_API_KEY",
             "ANTHROPIC_API_KEY",
+            "OPENROUTER_API_KEY",
             "GITHUB_TOKEN",
         ] {
             if let Ok(value) = std::env::var(name)
@@ -195,8 +206,12 @@ impl RuntimeEnv {
                 secrets.push(value);
             }
         }
-        secrets.sort_by_key(|value| std::cmp::Reverse(value.len()));
+        if let Some((_, value)) = supplied {
+            secrets.push(value.to_owned());
+        }
+        secrets.sort_unstable();
         secrets.dedup();
+        secrets.sort_by_key(|value| std::cmp::Reverse(value.len()));
         Ok(Self {
             values,
             secrets,
@@ -963,6 +978,22 @@ mod tests {
         env.secrets.push(secret.into());
         env.scan(dir.path())?;
         assert_secret_rejected(dir.path(), &env, secret)
+    }
+
+    #[test]
+    fn saved_secret_reaches_only_an_explicitly_declared_benchmark_variable() -> Result<()> {
+        let name = "OPENROUTER_API_KEY";
+        let secret = "saved-credential-without-key-prefix";
+        let mut config = blueprint();
+        let env = RuntimeEnv::collect_with_secret(&config, Some((name, secret)))?;
+        assert!(!env.values.contains_key(name));
+        assert_eq!(env.redact(secret), "[redacted]");
+
+        config.required_env_vars.push(name.into());
+        let env = RuntimeEnv::collect_with_secret(&config, Some((name, secret)))?;
+        assert_eq!(env.values.get(name).map(String::as_str), Some(secret));
+        assert_eq!(env.redact(secret), "[redacted]");
+        Ok(())
     }
 
     #[test]

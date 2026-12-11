@@ -4,7 +4,6 @@ use poc_core::{
     BenchReceipt, CrawlConfig, ForgeError, ProspectSurface, ScoredChunk, VendorBlueprint, sha256,
 };
 use poc_probe::ProbeOptions;
-use poc_verify::RuntimeEnv;
 use std::{
     fs,
     io::Write,
@@ -12,6 +11,8 @@ use std::{
     process::ExitCode,
     time::Duration,
 };
+
+mod openrouter;
 
 #[derive(Parser)]
 #[command(
@@ -42,6 +43,8 @@ enum Action {
     Doctor {
         #[arg(long)]
         vendor: Option<PathBuf>,
+        #[arg(long, help = "Check the saved OpenRouter key")]
+        openrouter: bool,
     },
     /// Verify and index a prospect's public technical surface.
     Probe {
@@ -74,6 +77,8 @@ enum Action {
         trials: u16,
         #[arg(long)]
         dry_run: bool,
+        #[command(flatten)]
+        synthesis: SynthesisFlags,
         #[arg(long, default_value = "forge-out")]
         out: PathBuf,
     },
@@ -86,6 +91,16 @@ enum Action {
         #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u16).range(1..=1000))]
         trials: u16,
     },
+}
+
+#[derive(Args)]
+struct SynthesisFlags {
+    /// Use OpenRouter and prompt to save a key on Windows when needed.
+    #[arg(long)]
+    openrouter: bool,
+    /// Prompt for a new OpenRouter key and replace the saved key after validation.
+    #[arg(long, requires = "openrouter")]
+    replace_openrouter_key: bool,
 }
 
 fn configuration(error: anyhow::Error) -> anyhow::Error {
@@ -172,7 +187,7 @@ async fn command_version(program: &str, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8(output.stdout)?.trim().into())
 }
 
-async fn doctor(vendor: Option<PathBuf>) -> Result<()> {
+async fn doctor(vendor: Option<PathBuf>, check_openrouter: bool) -> Result<()> {
     let (uv, python) = tokio::join!(
         command_version("uv", &["--version"]),
         command_version(
@@ -188,10 +203,15 @@ async fn doctor(vendor: Option<PathBuf>) -> Result<()> {
         tempfile::NamedTempFile::new_in(&path)?;
         Ok(path.display().to_string())
     });
-    let synthesis = poc_synth::SynthClient::from_env().map(|_| "configured".to_owned());
+    let synthesis = if check_openrouter {
+        openrouter::readiness()
+    } else {
+        poc_synth::SynthClient::from_env().map(|_| "configured".to_owned())
+    };
     let vendor_env = vendor.map(|path| {
-        blueprint(&path)
-            .and_then(|(vendor, _)| RuntimeEnv::collect(&vendor).map(|_| "configured".to_owned()))
+        blueprint(&path).and_then(|(vendor, _)| {
+            openrouter::verification_env(&vendor).map(|_| "configured".to_owned())
+        })
     });
     let mut checks = vec![
         ("uv", uv),
@@ -225,6 +245,7 @@ async fn forge(
     trials: u16,
     dry_run: bool,
     out: PathBuf,
+    synthesis: SynthesisFlags,
 ) -> Result<()> {
     let n = usize::from(trials);
     let (blueprint, blueprint_hash) = blueprint(&path)?;
@@ -260,8 +281,17 @@ async fn forge(
         out.display()
     );
     fs::create_dir_all(parent(&out))?;
-    let env = RuntimeEnv::collect(&blueprint).map_err(configuration)?;
-    let client = poc_synth::SynthClient::from_env().map_err(configuration)?;
+    let (client, env) = if synthesis.openrouter {
+        let client = openrouter::client(synthesis.replace_openrouter_key)
+            .await
+            .map_err(configuration)?;
+        let env = client.runtime_env(&blueprint).map_err(configuration)?;
+        (client, env)
+    } else {
+        let env = openrouter::verification_env(&blueprint).map_err(configuration)?;
+        let client = poc_synth::SynthClient::from_env().map_err(configuration)?;
+        (client, env)
+    };
     let surface_hash = sha256(serde_json::to_vec_pretty(&surface)?);
     let output = poc_synth::synthesize(
         &client,
@@ -296,7 +326,7 @@ async fn forge(
 
 async fn verify(dir: PathBuf, vendor: PathBuf, trials: u16) -> Result<()> {
     let (blueprint, hash) = blueprint(&vendor)?;
-    let env = RuntimeEnv::collect(&blueprint).map_err(configuration)?;
+    let env = openrouter::verification_env(&blueprint).map_err(configuration)?;
     let mut surface = ProspectSurface::default();
     let receipt_path = dir.join("receipt.json");
     if receipt_path.try_exists()? {
@@ -325,7 +355,7 @@ async fn verify(dir: PathBuf, vendor: PathBuf, trials: u16) -> Result<()> {
 
 async fn run() -> Result<()> {
     match Cli::parse().command {
-        Action::Doctor { vendor } => doctor(vendor).await?,
+        Action::Doctor { vendor, openrouter } => doctor(vendor, openrouter).await?,
         Action::Probe { domain, flags, out } => {
             let (surface, cache) = discover(&domain, flags).await?;
             write_atomic(&out, &serde_json::to_vec_pretty(&surface)?)?;
@@ -361,7 +391,8 @@ async fn run() -> Result<()> {
             trials,
             dry_run,
             out,
-        } => forge(prospect, vendor, flags, trials, dry_run, out).await?,
+            synthesis,
+        } => forge(prospect, vendor, flags, trials, dry_run, out, synthesis).await?,
         Action::Verify {
             dir,
             vendor,

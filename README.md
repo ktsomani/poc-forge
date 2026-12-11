@@ -29,6 +29,15 @@ The cache contains `surface.json` and `.poc-index/chunks.jsonl` alongside the Ta
 
 ## Forge and rerun
 
+On Windows, pass `--openrouter` to use the OpenRouter free-model router for synthesis. The first live run prompts for a masked key, checks it with OpenRouter, and saves it under `poc-forge.openrouter` in Windows Credential Manager. Later runs with `--openrouter` use the saved key.
+
+```powershell
+$env:PUBLIC_REPO_URL = "https://api.github.com/repos/resend/resend-python"
+poc-forge forge --openrouter --prospect resend.com --vendor blueprints/github_public.toml --trials 10 --out forge-out
+```
+
+Use `poc-forge doctor --openrouter` to check that a key is available. To replace the stored key, add `--replace-openrouter-key` to a live `forge --openrouter` run. For automation or other platforms, set `OPENROUTER_API_KEY`. That environment variable takes precedence over the stored key on ordinary runs. Set `POC_SYNTH_MODEL` only if you want to select a different synthesis model.
+
 Choose a blueprint and configure its exact required environment variables. For the gateway starter, set `OPENAI_BASE_URL` and `OPENAI_API_KEY`, then confirm the model identifier and billing configuration in the TOML. The starter accepts a billed amount from the gateway or a documented tariff supplied in the blueprint. Set `POC_SYNTH_API_KEY` to use a separate synthesis credential. Synthesis defaults to OpenAI and accepts `POC_SYNTH_PROVIDER=anthropic`, `POC_SYNTH_BASE_URL`, and `POC_SYNTH_MODEL`. The respective provider key is the fallback when `POC_SYNTH_API_KEY` is absent.
 
 ```shell

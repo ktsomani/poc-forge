@@ -100,24 +100,72 @@ impl SynthClient {
             .filter(|key| !key.trim().is_empty())
             .with_context(|| format!("set POC_SYNTH_API_KEY or {key_name}"))?;
         let base = std::env::var("POC_SYNTH_BASE_URL").unwrap_or_else(|_| default_base.into());
-        let endpoint = completion_endpoint(&base, anthro)?;
         let model = std::env::var("POC_SYNTH_MODEL").unwrap_or_else(|_| default_model.into());
+        let json_mode = match std::env::var("POC_SYNTH_JSON_MODE").as_deref() {
+            Ok("1") => true,
+            Ok("0") | Err(std::env::VarError::NotPresent) => false,
+            _ => bail!("POC_SYNTH_JSON_MODE must be 0 or 1"),
+        };
+        Self::new(key, &base, model, anthro, json_mode, 90)
+    }
+
+    /// Build a client for OpenRouter, using the free router by default.
+    pub fn for_openrouter(key: String) -> Result<Self> {
+        let model = std::env::var("POC_SYNTH_MODEL").unwrap_or_else(|_| "openrouter/free".into());
+        Self::new(key, "https://openrouter.ai/api/v1", model, false, true, 240)
+    }
+
+    pub fn runtime_env(&self, blueprint: &VendorBlueprint) -> Result<RuntimeEnv> {
+        let key_name = if self.endpoint.host_str() == Some("openrouter.ai") {
+            "OPENROUTER_API_KEY"
+        } else {
+            "POC_SYNTH_API_KEY"
+        };
+        RuntimeEnv::collect_with_secret(blueprint, Some((key_name, &self.key)))
+    }
+
+    /// Check a newly entered OpenRouter credential without generating a completion.
+    pub async fn check_openrouter_key(&self) -> Result<()> {
+        ensure!(
+            self.endpoint.host_str() == Some("openrouter.ai"),
+            "the credential check requires an OpenRouter client"
+        );
+        let status = self
+            .client
+            .get("https://openrouter.ai/api/v1/key")
+            .bearer_auth(&self.key)
+            .timeout(Duration::from_secs(15))
+            .send()
+            .await
+            .context("checking the OpenRouter key")?
+            .status();
+        ensure!(
+            status.is_success(),
+            "OpenRouter key check returned HTTP {status}"
+        );
+        Ok(())
+    }
+
+    fn new(
+        key: String,
+        base: &str,
+        model: String,
+        anthro: bool,
+        json_mode: bool,
+        default_timeout: u64,
+    ) -> Result<Self> {
+        let endpoint = completion_endpoint(base, anthro)?;
         ensure!(!model.trim().is_empty(), "POC_SYNTH_MODEL cannot be empty");
         let timeout = std::env::var("POC_SYNTH_TIMEOUT_SECS")
             .ok()
             .map(|value| value.parse::<u64>())
             .transpose()
             .context("POC_SYNTH_TIMEOUT_SECS must be a whole number")?
-            .unwrap_or(90);
+            .unwrap_or(default_timeout);
         ensure!(
             (1..=300).contains(&timeout),
             "POC_SYNTH_TIMEOUT_SECS must be between 1 and 300"
         );
-        let json_mode = match std::env::var("POC_SYNTH_JSON_MODE").as_deref() {
-            Ok("1") => true,
-            Ok("0") | Err(std::env::VarError::NotPresent) => false,
-            _ => bail!("POC_SYNTH_JSON_MODE must be 0 or 1"),
-        };
         let client = Client::builder()
             .tls_backend_native()
             .redirect(Policy::none())

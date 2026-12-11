@@ -23,5 +23,9 @@ toml.workspace = true
 tempfile.workspace = true
 anyhow.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+rpassword = "7.5"
+
 [lints]
 workspace = true
