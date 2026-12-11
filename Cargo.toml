@@ -1,0 +1,48 @@
+[workspace]
+members = ["crates/poc-core", "crates/poc-index", "crates/poc-probe", "crates/poc-verify", "crates/poc-synth", "crates/poc-report", "crates/poc-cli"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+sha2 = "0.10"
+thiserror = "2"
+chrono = { version = "0.4", features = ["serde"] }
+url = { version = "2", features = ["serde"] }
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "gzip"] }
+scraper = "0.26"
+htmd = "0.6"
+tantivy = "0.27"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "net", "time", "io-util", "sync"] }
+futures = "0.3"
+robotstxt = "0.3"
+quick-xml = { version = "0.38", features = ["serialize"] }
+toml = "0.9"
+tempfile = "3"
+regex = "1"
+walkdir = "2"
+clap = { version = "4", features = ["derive"] }
+dirs = "6"
+rustpython-parser = "0.4"
+anyhow = "1"
+poc-core = { path = "crates/poc-core" }
+poc-index = { path = "crates/poc-index" }
+poc-probe = { path = "crates/poc-probe" }
+poc-verify = { path = "crates/poc-verify" }
+poc-synth = { path = "crates/poc-synth" }
+poc-report = { path = "crates/poc-report" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

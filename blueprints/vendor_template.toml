@@ -1,0 +1,22 @@
+# Set the vendor contract, verified endpoint, auth, and the read-only operation.
+# Quote the vendor's API docs in integration_goal where they define the contract.
+name = "Your vendor"
+integration_goal = """
+Define the read-only API operation and how it uses the prospect's grounded schemas.
+Specify the HTTP method, path, authentication header, request schema, successful
+response schema, and billing calculation. Never run a mutating operation.
+"""
+allowed_imports = ["httpx"] # Add your real SDK package import if needed.
+required_env_vars = ["VENDOR_BASE_URL", "VENDOR_API_KEY"]
+endpoint_env_vars = ["VENDOR_BASE_URL"] # These variables carry public service URLs.
+# urls = ["https://api.your-vendor-domain.tld/v1/resource"]
+# estimated_cost_per_request_usd = 0.003 # Optional forecast, USD per trial.
+# Use an explicit benchmark tariff in integration_goal if billing is flat.
+#
+# For head-to-head, add all baseline credentials and endpoint variables to
+# required_env_vars above. Give both tracks the same payload and success criteria.
+# [baseline]
+# name = "Current provider"
+# integration_goal = "Describe an equivalent read-only call and its pricing."
+# endpoint_env_vars = ["BASELINE_BASE_URL"]
+# estimated_cost_per_request_usd = 0.004
