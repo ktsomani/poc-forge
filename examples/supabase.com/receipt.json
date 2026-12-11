@@ -1,0 +1,179 @@
+{
+  "timestamp_utc": "2026-12-11T06:56:54.594751800Z",
+  "prospect_domain": "supabase.com",
+  "vendor_name": "GitHub public SDK metadata API",
+  "blueprint_sha256": "660335801fdeb940c7233a757cb20f682f6966a12536e22edb1d08acd8ba45b9",
+  "surface_sha256": "7357f3a9cd1ba3236b50935798c87a86fc28f8efc70f7828616e9237a38d1028",
+  "grounded_chunks": [
+    {
+      "chunk_id": "5aa100c02ee7cf68356c03f5e390ae3a26296b59659ebba0cb941923b175081c",
+      "url": "https://supabase.com/openapi.json",
+      "heading": "/openapi.json",
+      "sha256": "a0451cbebfbc404d492707b1dd5ec4bf46f86cffba9820d94d47148dff279063"
+    },
+    {
+      "chunk_id": "6f1af5132a7996433ff3fc212789fb29202f0633d4227bf986f61d9bd8f1a8f0",
+      "url": "https://supabase.com/llms.txt",
+      "heading": "Documentation",
+      "sha256": "1ac6f589fd688c99acf3e3cea5f169fd3ce247c6e329c918e111d9b69c18b4d7"
+    },
+    {
+      "chunk_id": "a7c3a751ac6004b245d6669c9d3744332451dfcc2940bf09880b77c14e413b3e",
+      "url": "https://supabase.com/llms.txt",
+      "heading": "API and agent resources",
+      "sha256": "214d6b84191788d6056ff49150cc6de137cd066c6a98a75abe235ad9beb5a573"
+    },
+    {
+      "chunk_id": "9bddd36699ffee2d67cbe0e1cc6ca1916b166c07cfb39c1480738d94838e05d2",
+      "url": "https://supabase.com/llms.txt",
+      "heading": "Documentation",
+      "sha256": "2b58959db9fac3352b8f86f1200054a1f81db6b3e679c640db091a51a1c96f31"
+    },
+    {
+      "chunk_id": "7f18c152e55d1a0ebf840c27492fdd49e9c9d446a85c2ec71216621de889675f",
+      "url": "https://supabase.com/llms.txt",
+      "heading": "Documentation",
+      "sha256": "968d19935b54702afa72f2a0134bd46406d1b6e08a0a404d9b8c58426694a1d0"
+    },
+    {
+      "chunk_id": "6e366ec486d709b722a857761719246f23233ceccf29e5a74f88ea5799e9f4d0",
+      "url": "https://supabase.com/llms.txt",
+      "heading": "Documentation",
+      "sha256": "d3fd7fa1acc3f002cec49e8233b68518e441319a558e05370a4ba350f93c6ec7"
+    },
+    {
+      "chunk_id": "81e864cfe91f2eb960e9d4f492a0fadae0625ab1c0222809ccfa67348d6eea89",
+      "url": "https://supabase.com/llms.txt",
+      "heading": "Documentation",
+      "sha256": "83b5499428a8b2abd0426696db4e18c6398758bf8312c372e0414eddff870bfe"
+    },
+    {
+      "chunk_id": "63f2b59dd519d4b305de967bc5c32b196f3902c3aa6accd00dbd84807a75eb71",
+      "url": "https://supabase.com/llms.txt",
+      "heading": "Documentation",
+      "sha256": "aac7bb996cec13ad4717b0935168ae508e93253a9f883b875a2c29af2ae91033"
+    }
+  ],
+  "elapsed_ms": 3070.6787000000004,
+  "tracks": [
+    {
+      "track": "vendor",
+      "p50_ms": 213.0427000229247,
+      "p95_ms": 754.065899993293,
+      "p99_ms": 754.065899993293,
+      "mean_ms": 266.56661999295466,
+      "success_rate": 1.0,
+      "cost_per_1000_usd": 0.0
+    }
+  ],
+  "baseline_vs_vendor": null,
+  "trials": [
+    {
+      "track": "vendor",
+      "trial": 1,
+      "status": 200,
+      "latency_ms": 754.065899993293,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 2,
+      "status": 200,
+      "latency_ms": 199.20799997635183,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 3,
+      "status": 200,
+      "latency_ms": 213.0427000229247,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 4,
+      "status": 200,
+      "latency_ms": 202.01249996898696,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 5,
+      "status": 200,
+      "latency_ms": 219.0654000150971,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 6,
+      "status": 200,
+      "latency_ms": 220.30039998935536,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 7,
+      "status": 200,
+      "latency_ms": 225.7635000278242,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 8,
+      "status": 200,
+      "latency_ms": 233.05539996363223,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 9,
+      "status": 200,
+      "latency_ms": 205.2327999845147,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 10,
+      "status": 200,
+      "latency_ms": 193.91959998756647,
+      "bytes": 6551,
+      "sha256": "0babcdc9ed7ddc40b19f364b03875b5a5b827443c767468c5b443fc96f7c923a",
+      "sample_preview": "{\"id\":214587193,\"node_id\":\"MDEwOlJlcG9zaXRvcnkyMTQ1ODcxOTM=\",\"name\":\"supabase\",\"full_name\":\"supabase/supabase\",\"private\":false,\"owner\":{\"login\":\"supabase\",\"id\":54469796,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjU0NDY5Nzk2\",\"avatar_url\":\"https://avat",
+      "cost_usd": 0.0
+    }
+  ],
+  "file_sha256": {
+    ".gitignore": "32ba608d45d63a01c754867969aa78a5fba5d3c58da036059ffcfc112caef4b2",
+    "README.md": "3e896aaafd0c4a6459b88a29c78feb01779d0c94a80ce96d0126b9f2f1c8bdc7",
+    "bench.py": "8767d2ed9cc268cf9e96b6a77dab52185dae50f8b487809437b5cc7e622fc3bf",
+    "integration.py": "c2e14b3bf4534c253a3cee997ae8b0e9794d49f2d3270c2c2b338da81265dbf5",
+    "pyproject.toml": "c0a1d280bdb7f082eb7040e0a70c7d4b8cfa15a21940dab3de6d8c8375761878"
+  }
+}

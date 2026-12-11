@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "poc-synth"
+version = "0.1.0"
+description = "Resend GitHub public repository metadata POC"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+package = false

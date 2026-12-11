@@ -11,6 +11,7 @@ HARD CONSTRAINTS (Any violation triggers immediate automated rejection):
    {"track":"vendor","trial":<1-based int>,"status":<http int>,"latency_ms":<float>,"bytes":<int>,"sha256":"<64-char lowercase hex of raw response body>","sample_preview":"<first 240 chars>","cost_usd":<float>}
    If a [baseline] specification is provided, run N baseline trials first, followed by N vendor trials. Send all logs/errors to stderr only. Use actual response billing data or documented tariff and measured usage. An explicit flat benchmark tariff or genuinely free endpoint may be used when declared by the blueprint. Fail clearly if cost cannot be determined. Never log credentials, request authorization headers or secret-bearing response fields.
 7. Leave the project inputs intact. Use only the allowed environment variables. Prevent credential-bearing requests from following redirects automatically. All declared endpoints must be read-only for benchmarking.
+8. Put grounded chunk IDs and SHA-256 citations in README.md. Python files must compute response digests from bytes at runtime and must contain no literal 64-character hexadecimal digest, including provenance digests.
 
 OUTPUT FORMAT:
 Return ONLY a raw JSON object (no markdown fences) with these exact 5 string keys:

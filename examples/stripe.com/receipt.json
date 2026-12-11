@@ -1,0 +1,179 @@
+{
+  "timestamp_utc": "2026-12-11T06:56:25.872190300Z",
+  "prospect_domain": "stripe.com",
+  "vendor_name": "GitHub public SDK metadata API",
+  "blueprint_sha256": "660335801fdeb940c7233a757cb20f682f6966a12536e22edb1d08acd8ba45b9",
+  "surface_sha256": "01c910822a43377a2198b6fb07210a1874703c759e2e65043eea3872bc6a4e89",
+  "grounded_chunks": [
+    {
+      "chunk_id": "c9302a0f292e3fc41c57878887a2385d685af68cc3887a1f20fb2611ef00c57c",
+      "url": "https://docs.stripe.com/llms.txt",
+      "heading": "Charges and fund flows",
+      "sha256": "5e26e8689cc31b3ae020407dd0acc2f394efd3a3dece5dba21019baab3737ce7"
+    },
+    {
+      "chunk_id": "d40d71aeb2a8d033600bf5c7d1792b59ddd6dfc390844222480630f8a404587a",
+      "url": "https://docs.stripe.com/llms.txt",
+      "heading": "Stripe Sigma",
+      "sha256": "46dd729d47ef94c975208ee6c104f8477f1ac4b36b48da5a345217fdef2b0a16"
+    },
+    {
+      "chunk_id": "a54649cf6762be7d66e62da8682157ec55d78f83b14117b36102bf6ca2ef3afb",
+      "url": "https://docs.stripe.com/llms.txt",
+      "heading": "Instructions for Large Language Model Agents: Best Practices for integrating Stripe",
+      "sha256": "30bdf35d7a23b31a7a7e8c98c96a547b2022ede012b1b80f6febc058b404482c"
+    },
+    {
+      "chunk_id": "b51a9df1ae8802236f2e2da513a96a821168a98deea4729a888ded56db6bb6ec",
+      "url": "https://docs.stripe.com/llms.txt",
+      "heading": "Docs",
+      "sha256": "506158f2b23dc702cefc3181b70dd02d08a4eda4d1bca8f43e09f36fda7ba900"
+    },
+    {
+      "chunk_id": "21a04899008397f86790cc1bc747ad53b1cc4eba92a76ecdcf3cffb351c19183",
+      "url": "https://docs.stripe.com/llms.txt",
+      "heading": "Account management",
+      "sha256": "7b75cd15ea8af927aba4dd354eb766d16c2d8664b912d5bd54fcb1e5cfbca49d"
+    },
+    {
+      "chunk_id": "cfca8879ee7a71025214a61e7485e42ebce72f70d03c3c29d42f848c6c5c889b",
+      "url": "https://docs.stripe.com/llms.txt",
+      "heading": "Instructions for Large Language Model Agents: Best Practices for integrating Stripe",
+      "sha256": "8241cd3f43d5d79dbb6c4752c6150ac64d0f013ae04733d4ea47cedb39091837"
+    },
+    {
+      "chunk_id": "154f7dd95f01ff9231fd29e53c17bc1293bedcb280cd8b7cee37a298636d8d5a",
+      "url": "https://docs.stripe.com/llms.txt",
+      "heading": "Issuing",
+      "sha256": "963e48b0dde49ce84b403bdf75eade7d6a6c5e22963dbfa2dff5833ddb58871e"
+    },
+    {
+      "chunk_id": "704a139b72043b90192c0ad96eeb7b3c5fa8faae8cd9f5e3fe2b3899e4e4031a",
+      "url": "https://stripe.com/llms.txt",
+      "heading": "Documentation",
+      "sha256": "cf1d29e584443b2322473e6d50dcc6991010ef548a1cf17214d0633c6efb783e"
+    }
+  ],
+  "elapsed_ms": 2863.3885999999998,
+  "tracks": [
+    {
+      "track": "vendor",
+      "p50_ms": 205.35689999815077,
+      "p95_ms": 707.359499996528,
+      "p99_ms": 707.359499996528,
+      "mean_ms": 251.16271000588313,
+      "success_rate": 1.0,
+      "cost_per_1000_usd": 0.0
+    }
+  ],
+  "baseline_vs_vendor": null,
+  "trials": [
+    {
+      "track": "vendor",
+      "trial": 1,
+      "status": 200,
+      "latency_ms": 707.359499996528,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 2,
+      "status": 200,
+      "latency_ms": 215.7102000201121,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 3,
+      "status": 200,
+      "latency_ms": 197.64299999224025,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 4,
+      "status": 200,
+      "latency_ms": 205.35689999815077,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 5,
+      "status": 200,
+      "latency_ms": 214.4127999781631,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 6,
+      "status": 200,
+      "latency_ms": 187.36410001292825,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 7,
+      "status": 200,
+      "latency_ms": 174.4621000252664,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 8,
+      "status": 200,
+      "latency_ms": 194.1530000185594,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 9,
+      "status": 200,
+      "latency_ms": 208.4047999815084,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 10,
+      "status": 200,
+      "latency_ms": 206.7607000353746,
+      "bytes": 6382,
+      "sha256": "dccd4283ee351e83593a971844159b351d607baf40efe0ba1c1db32ef8029606",
+      "sample_preview": "{\"id\":1953389,\"node_id\":\"MDEwOlJlcG9zaXRvcnkxOTUzMzg5\",\"name\":\"stripe-python\",\"full_name\":\"stripe/stripe-python\",\"private\":false,\"owner\":{\"login\":\"stripe\",\"id\":856813,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjg1NjgxMw==\",\"avatar_url\":\"https://avatar",
+      "cost_usd": 0.0
+    }
+  ],
+  "file_sha256": {
+    ".gitignore": "32ba608d45d63a01c754867969aa78a5fba5d3c58da036059ffcfc112caef4b2",
+    "README.md": "daf0dbba11f1b67f45f26af0d93e12b2607736fc305edbbd094ea3f3606e1619",
+    "bench.py": "d0c041e9a1af9442f7de5a6848251b2d62a128b3332e9a736156b29bd1f4b544",
+    "integration.py": "6165d51a048b17e1223338fccf80d704049d974bd0c4d73428e7a82e79b6c393",
+    "pyproject.toml": "956f33a94e04bda84f08218e0332d5d9cc4598bea59be95864ec4c8e817ce182"
+  }
+}

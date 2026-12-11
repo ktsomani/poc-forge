@@ -1,0 +1,4 @@
+.venv/
+.poc-index/
+__pycache__/
+*.pyc

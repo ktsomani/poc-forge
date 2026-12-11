@@ -1,0 +1,179 @@
+{
+  "timestamp_utc": "2026-12-11T06:55:54.438480100Z",
+  "prospect_domain": "resend.com",
+  "vendor_name": "GitHub public SDK metadata API",
+  "blueprint_sha256": "660335801fdeb940c7233a757cb20f682f6966a12536e22edb1d08acd8ba45b9",
+  "surface_sha256": "7e98f65439c5ecac30c6f61fd31276dc2da8754f2117790457191d37414adb10",
+  "grounded_chunks": [
+    {
+      "chunk_id": "3f2b1bef069d68969d323a4108c2f5e796714f6c1fe8bf7fe763b9205514dd93",
+      "url": "https://resend.com/llms.txt",
+      "heading": "Is Resend secure and compliant?",
+      "sha256": "1de34cb1885101cb91de187fa890a01f5c0a72921505ea9d7948f47419139037"
+    },
+    {
+      "chunk_id": "26481f8e58338ccfe8fc0e0c2e605f97ce997da7bb982d2c07c98eb51ebf3d9c",
+      "url": "https://resend.com/openapi.json",
+      "heading": "/openapi.json",
+      "sha256": "5b617964db3982a42c52210f06df3b4d44e616b131dba89f8d7c6fd63702f63d"
+    },
+    {
+      "chunk_id": "ec4cf2d151089822c0342384b9b363d809f68f0712ad370afc525c8d120d1e3b",
+      "url": "https://resend.com/llms-full.txt",
+      "heading": "Setup",
+      "sha256": "1456318dfec45e1d4460bf0e836558d27801acf45198e649df55c2dd7a847923"
+    },
+    {
+      "chunk_id": "6767618b015ab5a1f1c7e9aea6f10d600c6f58d2913f74c14afeecef5ef61ddd",
+      "url": "https://resend.com/openapi.yaml",
+      "heading": "/openapi.yaml",
+      "sha256": "dc42bbed3a8c4357bc22d0f514fc798634bcacf73cda533cbac8442212936b97"
+    },
+    {
+      "chunk_id": "99edb27c220a4e9b3e3d41f40bea17a9c1132a053395e333e5db04ac64ee564f",
+      "url": "https://resend.com/openapi.yaml",
+      "heading": "/openapi.yaml",
+      "sha256": "7951cac45f19429c1516f69431cba8e5a53af2ee82d354b7b7774623b9c71362"
+    },
+    {
+      "chunk_id": "f06cda9c19ff2fbb7fd227a99a795d12496b989d40443b49b6b3e9abf04741f0",
+      "url": "https://resend.com/llms-full.txt",
+      "heading": "MCP Server",
+      "sha256": "2e072fb7129a06869fa5de628e9139d021e06b922edfa34453797b9fcd278df5"
+    },
+    {
+      "chunk_id": "327772fded7e41bc7f8dbb88beebd9a6cf5367ec4e7e7197d49a1fb0cdc051ea",
+      "url": "https://resend.com/openapi.yaml",
+      "heading": "/openapi.yaml",
+      "sha256": "a5d81aa5fe8e783770873632e17b4748e1a931e67c9b97f66cc9b34e9fee3bfd"
+    },
+    {
+      "chunk_id": "456ee98fad4f977699ffcbce0b32b2648ebaa34f07d3fe4e2f600959469b462e",
+      "url": "https://resend.com/openapi.yaml",
+      "heading": "/openapi.yaml",
+      "sha256": "17837864a8f6eb4f084facca7b0fb4a10dff3973a365a1ff394d3966adf2447e"
+    }
+  ],
+  "elapsed_ms": 6856.359,
+  "tracks": [
+    {
+      "track": "vendor",
+      "p50_ms": 188.915399950929,
+      "p95_ms": 863.68270003004,
+      "p99_ms": 863.68270003004,
+      "mean_ms": 262.56456000264734,
+      "success_rate": 1.0,
+      "cost_per_1000_usd": 0.0
+    }
+  ],
+  "baseline_vs_vendor": null,
+  "trials": [
+    {
+      "track": "vendor",
+      "trial": 1,
+      "status": 200,
+      "latency_ms": 863.68270003004,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 2,
+      "status": 200,
+      "latency_ms": 240.17480004113168,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 3,
+      "status": 200,
+      "latency_ms": 211.26140002161264,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 4,
+      "status": 200,
+      "latency_ms": 164.14130001794547,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 5,
+      "status": 200,
+      "latency_ms": 188.915399950929,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 6,
+      "status": 200,
+      "latency_ms": 206.96080004563555,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 7,
+      "status": 200,
+      "latency_ms": 205.4830999695696,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 8,
+      "status": 200,
+      "latency_ms": 176.7571999807842,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 9,
+      "status": 200,
+      "latency_ms": 188.30109998816624,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    },
+    {
+      "track": "vendor",
+      "trial": 10,
+      "status": 200,
+      "latency_ms": 179.96779998065904,
+      "bytes": 6205,
+      "sha256": "9f3dce4de2663e7eebd23c5c04199ffe628e17b5deac4db8fd92764120b8167f",
+      "sample_preview": "{\"id\":575079526,\"node_id\":\"R_kgDOIkcEZg\",\"name\":\"resend-python\",\"full_name\":\"resend/resend-python\",\"private\":false,\"owner\":{\"login\":\"resend\",\"id\":109384852,\"node_id\":\"O_kgDOBoUUlA\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/10938",
+      "cost_usd": 0.0
+    }
+  ],
+  "file_sha256": {
+    ".gitignore": "32ba608d45d63a01c754867969aa78a5fba5d3c58da036059ffcfc112caef4b2",
+    "README.md": "c44fefd862685d157021eb4885116acdf8c47673ba950179e05afb174c6c65fb",
+    "bench.py": "1a9b2776999905b9b5e049fc733d8241a0a769a43f4e0cd9a38940245a42a2d3",
+    "integration.py": "b98cc7831a71a500fbcda02d436d6d40b626922a29196dddc443c459bda9f3c3",
+    "pyproject.toml": "6cd3b2cc9fa95cf74232e09e0279d6eaca3b5b42f45c5b5394d0e258156fae0f"
+  }
+}

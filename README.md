@@ -1,6 +1,10 @@
 # poc-forge
 
+[![Rust checks](https://github.com/ktsomani/poc-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/ktsomani/poc-forge/actions/workflows/ci.yml)
+
 Turn public API documentation and a vendor TOML blueprint into a Python benchmark project with a local BM25 index, a SHA-256 receipt, and a standalone Evidence Card.
+
+[Browse live examples](examples/README.md) for Resend, Stripe, and Supabase.
 
 ## Build
 

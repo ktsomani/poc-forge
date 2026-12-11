@@ -1,0 +1,21 @@
+name = "GitHub public SDK metadata API"
+allowed_imports = ["urllib.request"]
+required_env_vars = ["PUBLIC_REPO_URL"]
+endpoint_env_vars = ["PUBLIC_REPO_URL"]
+estimated_cost_per_request_usd = 0.0
+
+integration_goal = """
+Build a compact proof of concept joining the prospect's public technical
+documentation with current metadata for its public SDK or platform repository.
+Explain one verified endpoint or schema in README.md using a grounded source
+URL and digest. Keep all static citation digests in README.md only.
+
+Benchmark the unauthenticated GitHub repository metadata GET specified by
+os.environ["PUBLIC_REPO_URL"]. Make exactly one HTTP request per trial with
+urllib.request, a User-Agent header, and a 10-second timeout. Parse the raw
+JSON response and check it has full_name, html_url, and stargazers_count.
+GitHub charges zero USD for this unauthenticated read-only request. Compute
+a response SHA-256 from the raw bytes and time each request with
+time.perf_counter(). Print the required one-record-per-trial JSONL only.
+Use Python standard library dependencies and concise Python source.
+"""
